@@ -3,7 +3,7 @@
   <header class="sticky top-0 z-40 border-b border-[#E6E8EC] dark:border-white/10 bg-white/85 dark:bg-[#111318]/85 backdrop-blur-md">
     <div class="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
       <!-- 左侧 Brand -->
-      <a v-if="storefrontName" @click="follow($event)" :href="href('/')"  class="flex flex-col items-start leading-none shrink-0 group">
+      <a v-if="storefrontName" @click="follow($event)" :href="href('/')"  class="flex flex-col items-start leading-none shrink-0 group" :class="{ 'ledger-blog-brand': route.name === 'blog' || route.name === 'blog-detail' }" :title="storefrontName">
         <div class="flex items-baseline tracking-tight font-extrabold text-[21px] sm:text-[22px] text-[#0B0D12] dark:text-white">
           {{ storefrontName }}<span class="text-[#FF4F17] text-[25px] leading-none">.</span>
         </div>
@@ -182,6 +182,7 @@
             <h3 id="footerShopHeading" class="text-xs font-bold text-[#0B0D12] dark:text-white">{{ $t('ledger.shop') }}</h3>
             <ul class="space-y-2.5 text-xs text-[#64748B] dark:text-slate-400">
               <li><a @click="follow($event)" :href="href('/')" id="footerLinkCatalog" class="hover:text-[#0B0D12] dark:hover:text-white">{{ $t('ledger.catalog') }}</a></li>
+              <li v-if="blogEnabled"><RouterLink :to="{ name: 'blog' }" class="hover:text-[#0B0D12] dark:hover:text-white">{{ $t('nav.blog') }}</RouterLink></li>
               <li><a @click="follow($event)" :href="href('/cart')" id="footerLinkCart" class="hover:text-[#0B0D12] dark:hover:text-white">{{ $t('ledger.cart') }}</a></li>
               <li><a @click="follow($event)" :href="href('/me')" id="footerLinkMe" class="hover:text-[#0B0D12] dark:hover:text-white">{{ $t('ledger.userCenter') }}</a></li>
             </ul>
@@ -239,6 +240,7 @@ import BentoLeftDrawer from '../components/BentoLeftDrawer.vue'
 import { memberOrderLocation } from '../ledgerOrders'
 import { provideBentoCategories } from '../catalogCategories'
 import { provideLedger, useLedger } from '../ledgerContext'
+import { useNavConfig } from '../../../composables/useNavConfig'
 import { useFooterConfig } from '../../../composables/useFooterConfig'
 import { useCartStore } from '../../../stores/cart'
 import '../bento.css'
@@ -253,6 +255,7 @@ useHead({
 const { app, auth, storefrontName, supportTelegram, route, router, t, href, follow, toasts, siteCurrency, copyText } = useLedger()
 const { closeLeftDrawer, lookup } = provideLedger()
 const { loadCategories } = provideBentoCategories()
+const { blogEnabled } = useNavConfig()
 const { brandDescription, currentYear } = useFooterConfig()
 const cart = useCartStore()
 const currentUser = computed(() => auth.isAuthenticated ? auth.user : null)
@@ -322,4 +325,17 @@ const inactiveClass = 'px-3 py-1 rounded-full text-xs font-semibold transition-a
 </script>
 
 <style>
+@media (max-width: 639px) {
+  .ledger-blog-brand {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .ledger-blog-brand > div {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 </style>
