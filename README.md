@@ -111,4 +111,5 @@ go build -tags release,fullstack -o build/dujiao-next ./cmd/server
 
 ## 模板定制
 
-接受 **二次开发、界面美化和模板定制**。联系时可以附上现有站点、想调整的页面及参考图，方便确认需求。Telegram [@kaxiaopu](https://t.me/kaxiaopu)。
+接受 **二次开发、界面美化和模板定制**。联系时可以附上现有站点、想调整的页面及参考图，方便确认需求。
+Telegram [@kaxiaopu](https://t.me/kaxiaopu)。
