@@ -12,6 +12,11 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    /* Rich-text links can also carry an inline underline from the editor. */
+    body:has([data-storefront="bento"]) a {
+      text-decoration-line: none !important;
+    }
+
     html.dark:has([data-storefront="bento"]) body {
       background-color: #0B0D12;
       color: #F1F5F9;
