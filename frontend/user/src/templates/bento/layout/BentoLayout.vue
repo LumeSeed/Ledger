@@ -10,40 +10,7 @@
       </a>
 
       <!-- 中间双模搜索/查单胶囊条 (桌面端) -->
-      <div class="hidden sm:flex flex-1 max-w-[480px] items-center bg-[#F7F8FA] dark:bg-[#1A1D27] border border-[#E6E8EC] dark:border-white/10 rounded-full p-1 transition-all focus-within:bg-white dark:focus-within:bg-[#151821] focus-within:border-[#0B0D12]/30 dark:focus-within:border-white/25">
-        <div class="flex items-center bg-[#ECEEF2]/80 dark:bg-white/10 rounded-full p-0.5 shrink-0">
-          <button @click="setSearchMode('product')"
-            type="button"
-            id="navModeProduct" :class="searchMode === 'product' ? activeClass : inactiveClass"
-            
-            
-          >
-            {{ $t('ledger.searchProduct') }}
-          </button>
-          <button @click="setSearchMode('order')"
-            type="button"
-            id="navModeOrder" :class="searchMode === 'order' ? activeClass : inactiveClass"
-            
-            
-          >
-            {{ $t('ledger.searchOrder') }}
-          </button>
-        </div>
-
-        <input
-          id="navSearchInput" :value="searchInput"
-          type="text"
-          autocomplete="off"
-          :placeholder="tSearch"
-          @keydown="handleSearchKeydown($event)"
-          @input="handleSearchInput($event)"
-          class="flex-1 min-w-0 bg-transparent px-3 text-xs sm:text-sm text-[#0B0D12] dark:text-white placeholder-[#94A3B8] focus:outline-none"
-        />
-
-        <kbd class="hidden md:inline-flex items-center justify-center px-2 py-0.5 mr-1.5 text-[11px] font-mono font-medium text-[#64748B] dark:text-slate-400 bg-white dark:bg-white/5 border border-[#E6E8EC] dark:border-white/10 rounded-md select-none">
-          ⌘K
-        </kbd>
-      </div>
+      <LedgerSearchBox v-model="searchInput" v-model:mode="searchMode" :placeholder="tSearch" @submit="submitSearch" />
 
       <!-- 右侧操作区：暗黑切换 + 语言切换 + 币种 + 购物车 + 个人中心/登录 -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -123,30 +90,12 @@
 
     <!-- 手机端专属搜索栏 -->
     <div class="sm:hidden max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pb-2.5">
-      <div class="flex items-center bg-[#F7F8FA] dark:bg-[#1A1D27] border border-[#E6E8EC] dark:border-white/10 rounded-full p-1">
-        <button @click="setSearchMode(searchMode === 'product' ? 'order' : 'product')"
-          type="button"
-          id="mobileSearchModeBtn"
-          
-          class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#0B0D12] dark:bg-white dark:text-[#0B0D12] text-white shrink-0"
-        >
-          {{ t(searchMode === 'product' ? 'searchProduct' : 'searchOrder') }}
-        </button>
-        <input
-          id="mobileNavSearchInput" :value="searchInput"
-          type="text"
-          autocomplete="off"
-          :placeholder="tSearch"
-          @keydown="handleSearchKeydown($event)"
-          @input="handleSearchInput($event)"
-          class="flex-1 min-w-0 bg-transparent px-2.5 text-xs text-[#0B0D12] dark:text-white placeholder-[#94A3B8] focus:outline-none"
-        />
-      </div>
+      <LedgerSearchBox v-model="searchInput" v-model:mode="searchMode" mobile :placeholder="tSearch" @submit="submitSearch" />
     </div>
   </header>
 
   <!-- ==================== 主视图挂载容器 (Router View) ==================== -->
-  <div id="appRoot" class="flex-1 w-full"><slot /></div>
+  <div id="appRoot" :key="route.name === 'product-detail' ? route.path : undefined" class="flex-1 w-full"><slot /></div>
 
   <!-- ==================== 移动端首页专属右侧居中悬浮「查单」按钮 ==================== -->
   <a @click="follow($event)"
@@ -237,6 +186,7 @@ import { Check, ChevronDown, ClipboardList, Globe, Info, Moon, Search, Send, Sho
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import BentoLeftDrawer from '../components/BentoLeftDrawer.vue'
+import LedgerSearchBox from '../components/LedgerSearchBox.vue'
 import { memberOrderLocation } from '../ledgerOrders'
 import { provideBentoCategories } from '../catalogCategories'
 import { provideLedger, useLedger } from '../ledgerContext'
@@ -253,8 +203,15 @@ useHead({
   ],
 })
 const { app, auth, storefrontName, supportTelegram, route, router, t, href, follow, toasts, siteCurrency, copyText } = useLedger()
-const { closeLeftDrawer, lookup } = provideLedger()
-const { loadCategories } = provideBentoCategories()
+const { closeLeftDrawer, drawerType, expandedCatId, lookup } = provideLedger()
+const { loadCategories, categories, activeSlug } = provideBentoCategories()
+const selectedCategory = computed(() => categories.value.find(category => category.slug === activeSlug.value))
+const selectedHasChildren = computed(() => !!selectedCategory.value &&
+  categories.value.some(child => child.parent_id === selectedCategory.value?.id))
+const branchId = computed(() => selectedHasChildren.value ? selectedCategory.value?.id : selectedCategory.value?.parent_id)
+watch([branchId, activeSlug, () => route.path], ([id]) => {
+  expandedCatId.value = id || undefined
+}, { immediate: true })
 const { blogEnabled } = useNavConfig()
 const { brandDescription, currentYear } = useFooterConfig()
 const cart = useCartStore()
@@ -265,16 +222,21 @@ const langOpen = ref(false)
 const language = computed(() => app.locale)
 const badge = computed(() => language.value === 'zh-TW' ? '繁體' : language.value === 'en-US' ? 'EN' : '简中')
 const searchMode = ref<'product' | 'order'>('product')
-const searchInput = ref('')
+const productQuery = ref(String(route.query.q ?? ''))
+const orderQuery = ref('')
+const searchInput = computed({
+  get: () => searchMode.value === 'product' ? productQuery.value : orderQuery.value,
+  set: value => {
+    if (searchMode.value === 'product') productQuery.value = value
+    else orderQuery.value = value
+  },
+})
 const catalog = computed(() => ['home', 'products', 'category-products'].includes(String(route.name)))
 const tSearch = computed(() => {
   if (searchMode.value === 'product') return t('searchProductPh')
   return t(auth.isAuthenticated ? 'optionalOrderNo' : 'searchOrderPh')
 })
-function setSearchMode(mode: 'product' | 'order') { searchMode.value = mode }
-function handleSearchInput(event: Event) { searchInput.value = (event.target as HTMLInputElement).value }
-function handleSearchKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Enter' || event.isComposing) return
+function submitSearch() {
   const value = searchInput.value.trim()
   if (searchMode.value === 'product') {
     void router.push({ name: 'products', query: value ? { q: value } : {} })
@@ -309,19 +271,19 @@ onMounted(() => {
   document.documentElement.classList.toggle('dark', dark.value)
   document.addEventListener('keydown', shortcut)
   document.addEventListener('click', dismissLanguage)
-  void loadCategories()
 })
+watch(() => route.name, name => {
+  if (catalog.value || name === 'product-detail') void loadCategories()
+}, { immediate: true })
 onUnmounted(() => {
   document.removeEventListener('keydown', shortcut)
   document.removeEventListener('click', dismissLanguage)
   document.documentElement.classList.toggle('dark', wasDark)
 })
 watch(() => route.fullPath, () => {
-  closeLeftDrawer()
-  if (searchMode.value === 'product') searchInput.value = String(route.query.q ?? '')
+  if (drawerType.value !== 'category' || route.name !== 'category-products' || !selectedHasChildren.value) closeLeftDrawer()
+  productQuery.value = String(route.query.q ?? '')
 })
-const activeClass = 'px-3 py-1 rounded-full text-xs font-semibold transition-all bg-[#0B0D12] dark:bg-white dark:text-[#0B0D12] text-white shadow-sm'
-const inactiveClass = 'px-3 py-1 rounded-full text-xs font-semibold transition-all text-[#64748B] dark:text-slate-400 hover:text-[#0B0D12] dark:hover:text-white'
 </script>
 
 <style>

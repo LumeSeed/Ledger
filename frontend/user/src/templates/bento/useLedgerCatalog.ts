@@ -1,12 +1,12 @@
-import { computed, ref, shallowRef, watch } from 'vue'
-import { productAPI } from '../../api'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { catalogRequest, catalogScope, pageNumber, validSort, PAGE_SIZE as CATALOG_PAGE_SIZE } from './catalogRequests'
+import { resetListScrollSignal, resolveListScrollSignal } from '../../utils/listScrollSignal'
 import { useProductLabels } from '../../composables/useProduct'
 import { useBentoCategories } from './catalogCategories'
 import { useLedger } from './ledgerContext'
 import { buildCategoryGroups, normalizeCategoryParentId, type PublicCategory } from '../../utils/category'
 import { amountToCents } from '../../utils/money'
 
-const CATALOG_PAGE_SIZE = 20
 
 interface StoreProduct {
   id: number
@@ -53,48 +53,50 @@ export function useLedgerCatalog() {
   const category = computed(() => categories.value.flatMap(group => [group, ...group.children]).find(cat => cat.slug === activeSlug.value))
   const searchKeyword = computed(() => String(route.query.q || '').trim())
   const currentCatLabel = computed(() => category.value?.name || t('allList'))
-  const catalogOnlyAuto = ref(route.query.auto === '1')
-  const sortOptions = ['price-asc', 'price-desc', 'stock']
-  const initialSort = String(route.query.sort ?? '')
-  const catalogSort = ref(sortOptions.includes(initialSort) ? initialSort : 'default')
-  const catalogPage = ref(1)
+  const catalogOnlyAuto = computed({
+    get: () => route.query.auto === '1',
+    set: value => { void router.replace({ query: { ...route.query, auto: value ? '1' : undefined, page: undefined } }) },
+  })
+  const catalogSort = computed({
+    get: () => validSort(route.query.sort),
+    set: value => { void router.replace({ query: { ...route.query, sort: value === 'default' ? undefined : value, page: undefined } }) },
+  })
+  const catalogPage = computed({
+    get: () => pageNumber(route.query.page),
+    set: value => { if (value !== catalogPage.value) void router.replace({ query: { ...route.query, page: value > 1 ? String(value) : undefined } }) },
+  })
   function clearSearch() {
-    catalogPage.value = 1
-    void router.replace({ query: { ...route.query, q: undefined } })
+    void router.replace({ query: { ...route.query, q: undefined, page: undefined } })
   }
   // The unfiltered home starts immediately, in parallel with the category tree.
   const categoryId = computed(() => activeSlug.value ? category.value?.id ?? (categoriesReady.value ? -1 : null) : 0)
   const customSort = computed(() => catalogSort.value !== 'default')
   const requestPage = computed(() => customSort.value ? 1 : catalogPage.value)
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / CATALOG_PAGE_SIZE)))
-  watch([activeSlug, searchKeyword, catalogOnlyAuto, catalogSort], () => { catalogPage.value = 1 }, { flush: 'sync' })
-  watch([categoryId, searchKeyword, catalogOnlyAuto, customSort, requestPage], async ([id, query, auto, sortAll, page], _, cleanup) => {
+  watch([categoryId, searchKeyword, catalogOnlyAuto, customSort, requestPage, catalogScope], async ([id, search, auto, sorted, page], _, cleanup) => {
     let active = true
     cleanup(() => { active = false })
-    loading.value = true
-    if (id === null) return
-    if (id === -1) { raw.value = []; total.value = 0; loading.value = false; return }
-    const params = { category_id: id || undefined, search: query || undefined, auto_only: auto ? 1 : undefined,
-      sold_out_last: 1, page_size: sortAll ? 100 : CATALOG_PAGE_SIZE }
-    try {
-      const { data } = await productAPI.list({ ...params, page })
-      if (!active) return
+    resetListScrollSignal()
+    if (id === null) { loading.value = true; return }
+    if (id === -1) { raw.value = []; total.value = 0; loading.value = false; await nextTick(); if (active) resolveListScrollSignal(); return }
+    const { previous, result } = catalogRequest({ category: id, search, auto, sorted, page })
+    const display = (data: Awaited<typeof result>) => {
       total.value = data.pagination?.total ?? data.data.length
-      if (page > totalPages.value) { catalogPage.value = totalPages.value; return }
-      const items: StoreProduct[] = [...data.data]
-      // Explicit price and quantity sorting uses the public, customer-specific display values.
-      if (sortAll) {
-        for (let next = 2; next <= (data.pagination?.total_page ?? 1); next++) {
-          const response = await productAPI.list({ ...params, page: next })
-          if (!active) return
-          items.push(...response.data.data)
-        }
-      }
-      raw.value = items
+      raw.value = data.data
+      loading.value = false
+      if (catalogPage.value > totalPages.value) catalogPage.value = totalPages.value
+    }
+    if (previous) {
+      display(previous)
+      void nextTick(() => { if (active) resolveListScrollSignal() })
+    } else loading.value = true
+    try {
+      const data = await result
+      if (active) display(data)
     } catch {
-      if (active) { raw.value = []; total.value = 0; toast.error(t('catalogError')) }
+      if (active && !previous) { raw.value = []; total.value = 0; toast.error(t('catalogError')) }
     } finally {
-      if (active) loading.value = false
+      if (active) { loading.value = false; await nextTick(); if (active) resolveListScrollSignal() }
     }
   }, { immediate: true })
   const fallbackCategory = computed(() => ({ id: 0, slug: '', name: t('allProducts'), icon: '', count: 0, children: [] }))

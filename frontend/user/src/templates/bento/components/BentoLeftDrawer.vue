@@ -27,10 +27,10 @@
               v-model="filterQ"
               class="w-full px-3.5 py-2.5 text-xs rounded-2xl border border-[#E6E8EC] dark:border-white/10 bg-[#F7F8FA] dark:bg-[#1A1D27] text-[#0B0D12] dark:text-white focus:outline-none"
             />
-            <a @click="closeLeftDrawer(); follow($event)"
+            <a @click="selectAllCategories($event)"
               :href="href('/')"
               
-              :class="'flex items-center justify-between px-3.5 py-3 rounded-2xl border transition-all ' + (!activeSlug ? 'border-[#0B0D12]/20 bg-[#F0F2F5] dark:bg-white/15 font-bold text-[#0B0D12] dark:text-white' : 'border-[#E6E8EC] dark:border-white/10 text-[#0B0D12] dark:text-slate-200')"
+              :class="'flex items-center justify-between px-3.5 py-3 rounded-2xl border transition-all ' + (allSelected ? 'border-[#0B0D12]/20 bg-[#F0F2F5] dark:bg-white/15 font-bold text-[#0B0D12] dark:text-white' : 'border-[#E6E8EC] dark:border-white/10 text-[#0B0D12] dark:text-slate-200')"
             >
               <span class="flex items-center gap-2.5 text-sm"><span><LayoutGrid :size="16" class="inline-block align-middle" aria-hidden="true" /></span><span>{{ t('allProducts') }}</span></span>
               <span class="px-2 py-0.5 rounded-full bg-white dark:bg-white/10 font-mono text-xs text-[#64748B] dark:text-slate-300">{{ totalProducts ?? '—' }}</span>
@@ -70,10 +70,14 @@ import { useLedger, useLedgerState } from '../ledgerContext'
 import { useLedgerCategories } from '../useLedgerCatalog'
 import BentoCategoryItems from './BentoCategoryItems.vue'
 const { route, t, href, follow, USER_CENTER_MENUS } = useLedger()
-const { drawerType, drawerOpen, closeLeftDrawer } = useLedgerState()
-const { totalProducts } = useLedgerCategories()
-const activeSlug = computed(() => route.name === 'category-products' ? String(route.params.slug || '') : '')
+const { drawerType, drawerOpen, closeLeftDrawer, expandedCatId } = useLedgerState()
+const { totalProducts, activeSlug, allSelected } = useLedgerCategories()
 const filterQ = ref('')
+function selectAllCategories(event: MouseEvent) {
+  if (!follow(event)) return
+  expandedCatId.value = undefined
+  closeLeftDrawer()
+}
 const isDrawer = true
 const hash = computed(() => route.path)
 </script>

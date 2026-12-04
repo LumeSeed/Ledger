@@ -5,7 +5,7 @@
 
           <main class="min-w-0 flex-1 w-full space-y-4">
             <div class="flex items-center justify-between">
-              <a @click="follow($event)" :href="href('/')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E6E8EC] dark:border-white/10 bg-white dark:bg-[#151821] text-xs font-semibold text-[#0B0D12] dark:text-white hover:border-[#0B0D12]/30">
+              <a @click="returnToCatalog" :href="catalogLink.href" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E6E8EC] dark:border-white/10 bg-white dark:bg-[#151821] text-xs font-semibold text-[#0B0D12] dark:text-white hover:border-[#0B0D12]/30">
                 <ArrowLeft :size="12" class="inline-block align-middle" aria-hidden="true" /> {{ $t('ledger.catalogBack') }}
               </a>
               <span class="font-mono text-xs text-[#64748B]">{{ $t('ledger.stockLabel') }} {{ sku.stock }}</span>
@@ -103,18 +103,45 @@
 import { ArrowLeft, Minus, Plus, UserRound, Zap } from 'lucide-vue-next'
 import LedgerSkuSelect from './components/LedgerSkuSelect.vue'
 import LedgerCategoryIcon from './components/LedgerCategoryIcon.vue'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import BentoCategories from './components/BentoCategories.vue'
 import BentoLookup from './components/BentoLookup.vue'
 import { useLedger } from './ledgerContext'
+import { useBentoCategories } from './catalogCategories'
 import { useProductDetail } from '../../composables/useProductDetail'
 import { processHtmlForDisplay } from '../../utils/content'
 import { amountToCents } from '../../utils/money'
-const { href, follow, translate, formatMoney, getLocalizedText } = useLedger()
+const { route, router, translate, formatMoney, getLocalizedText } = useLedger()
+const { detailCategory, activeSlug } = useBentoCategories()
 const d = useProductDetail()
 const { product: row, selectedSku, selectedSkuId, activeSkus, quantity, quantityEffectiveLimit,
   quantityEffectiveMin, addToCart, buyNow, canPurchase, selectedSkuWholesaleFinalPrice,
   selectedSkuPromotionFinalPrice, selectedSkuMemberPrice } = d
+watch(row, (product, _, onCleanup) => {
+  if (!product) return
+  const selection = { productSlug: product.slug, slug: product.category?.slug, id: product.category_id }
+  detailCategory.value = selection
+  onCleanup(() => {
+    if (detailCategory.value === selection) detailCategory.value = undefined
+  })
+}, { immediate: true })
+const previousCatalog = computed(() => {
+  const { current, back } = router.options.history.state
+  if (route.fullPath !== current || typeof back !== 'string' || !back.startsWith('/') || back.startsWith('//')) return
+  const previous = router.resolve(back)
+  if (['home', 'products', 'category-products'].includes(String(previous.name))) return previous
+})
+const catalogLink = computed(() => {
+  if (previousCatalog.value) return previousCatalog.value
+  const slug = activeSlug.value
+  return router.resolve(slug ? { name: 'category-products', params: { slug } } : { name: 'home' })
+})
+function returnToCatalog(event: MouseEvent) {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  if (previousCatalog.value) router.back()
+  else void router.push(catalogLink.value.fullPath)
+}
 const detailHtml = computed(() => processHtmlForDisplay(getLocalizedText(row.value?.content)))
 interface Sku { id: number; price_amount: string }
 const skus = computed(() => (activeSkus.value as Sku[]).map(s => ({

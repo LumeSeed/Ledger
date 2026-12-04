@@ -27,21 +27,16 @@ const ledgerKey: InjectionKey<ReturnType<typeof createLedgerState>> = Symbol('Le
 function createLedgerState() {
   const drawerType = ref<Drawer>('category')
   const drawerOpen = ref(false)
-  const expandedCatIds = ref<number[]>([])
+  const expandedCatId = ref<number>()
   const lookup = ref<Lookup>()
   function openLeftDrawer(type: Drawer) { drawerType.value = type; drawerOpen.value = true }
   function closeLeftDrawer() { drawerOpen.value = false }
-  function toggleExpandCat(id: number) {
-    expandedCatIds.value = expandedCatIds.value.includes(id)
-      ? expandedCatIds.value.filter(value => value !== id)
-      : [...expandedCatIds.value, id]
-  }
   function takeLookup() {
     const value = lookup.value
     lookup.value = undefined
     return value
   }
-  return { drawerType, drawerOpen, expandedCatIds, lookup, takeLookup, openLeftDrawer, closeLeftDrawer, toggleExpandCat }
+  return { drawerType, drawerOpen, expandedCatId, lookup, takeLookup, openLeftDrawer, closeLeftDrawer }
 }
 export function provideLedger() {
   const state = createLedgerState()
@@ -75,11 +70,12 @@ export function useLedger() {
   }
   const href = (raw: string) => router.resolve(locate(raw)).href
   const follow = (event: MouseEvent) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false
     const path = (event.currentTarget as HTMLAnchorElement).getAttribute('href')
-    if (!path) return
+    if (!path) return false
     event.preventDefault()
     void router.push(path)
+    return true
   }
   const USER_CENTER_MENUS = computed(() => menus.map(([key,route,icon,label]) => ({
     key, route, icon, label: translate('personalCenter.tabs.' + label),

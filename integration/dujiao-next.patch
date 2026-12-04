@@ -153,7 +153,7 @@ index 75c0c67..ff163cc 100644
  // 模板来自异步的站点配置。已有线索（预览覆盖 / 上次访问记住的模板）时立即渲染外壳；
  // 首次访问则等配置返回再渲染，避免先闪一下 classic 外壳。配置加载失败时由首个路由就绪兜底
 diff --git a/frontend/user/src/api/product.ts b/frontend/user/src/api/product.ts
-index 800aea4..a3d3e02 100644
+index 800aea4..996a852 100644
 --- a/frontend/user/src/api/product.ts
 +++ b/frontend/user/src/api/product.ts
 @@ -1,4 +1,5 @@
@@ -166,8 +166,8 @@ index 800aea4..a3d3e02 100644
  
  export const categoryAPI = {
      list: (params?: any) => api.get('/public/categories', { params }),
-+    listWithProductCounts: async () => {
-+        const { data } = await api.get('/public/categories', { params: { include_product_counts: 1 } })
++    listWithProductCounts: async (thumbs = false) => {
++        const { data } = await api.get('/public/categories', { params: { include_product_counts: 1, thumbs: thumbs ? 1 : undefined } })
 +        return data.data as {
 +            categories: PublicCategory[]
 +            product_counts?: Partial<Record<number, number>>
@@ -1673,7 +1673,7 @@ index 5e06b40..213aa37 100644
  // 预览用：?template=vault 持久化激活模板（站长正式切换走站点配置）
  initTemplateOverride()
 diff --git a/frontend/user/src/router/index.ts b/frontend/user/src/router/index.ts
-index 4fa9b6d..a3c460f 100644
+index 4fa9b6d..28373ff 100644
 --- a/frontend/user/src/router/index.ts
 +++ b/frontend/user/src/router/index.ts
 @@ -3,7 +3,7 @@ import { useUserAuthStore } from '../stores/userAuth'
@@ -1684,6 +1684,15 @@ index 4fa9b6d..a3c460f 100644
 +import { getActiveTemplate, templateView } from '../templates/registry'
  import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
  import { waitForListScrollSignal } from '../utils/listScrollSignal'
+ 
+@@ -89,7 +89,7 @@ export const warmupCommonRoutes = () => {
+ 
+     const startWarmup = () => {
+         window.setTimeout(() => {
+-            scheduleIdleTask(() => runRouteWarmupQueue([...routeWarmupLoaders]))
++            if (getActiveTemplate() !== 'bento') scheduleIdleTask(() => runRouteWarmupQueue([...routeWarmupLoaders]))
+         }, 1200)
+     }
  
 @@ -139,6 +139,7 @@ const router = createRouter({
          },
@@ -1751,7 +1760,15 @@ index 4fa9b6d..a3c460f 100644
              name: 'user-register',
              component: templateView('auth/Register', () => import('../views/auth/Register.vue')),
              meta: { userGuest: true }
-@@ -351,7 +361,7 @@ router.beforeEach(async (to, _from, next) => {
+@@ -347,11 +357,15 @@ router.beforeEach(async (to, _from, next) => {
+         await appStore.loadConfig()
+     }
+ 
++    if (getActiveTemplate() === 'bento' && (to.name === 'home' || to.name === 'products')) {
++        void import('../templates/bento/catalogRequests').then(({ prefetchCatalog }) => prefetchCatalog(to.query)).catch(() => {})
++    }
++
+     if (to.meta.requiresUserAuth) {
          if (!userAuthStore.isAuthenticated) {
              const redirect = encodeURIComponent(to.fullPath)
              next(`/auth/login?redirect=${redirect}`)
@@ -2058,10 +2075,10 @@ index 3a33fbe..107a32a 100644
  )
  
 diff --git a/internal/modules/catalog/category/transport/http/public_handler.go b/internal/modules/catalog/category/transport/http/public_handler.go
-index d99fea0..118c7f2 100644
+index d99fea0..fd11ea2 100644
 --- a/internal/modules/catalog/category/transport/http/public_handler.go
 +++ b/internal/modules/catalog/category/transport/http/public_handler.go
-@@ -1,8 +1,10 @@
+@@ -1,10 +1,13 @@
  package categoryhttp
  
  import (
@@ -2071,8 +2088,11 @@ index d99fea0..118c7f2 100644
 +	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
  	"github.com/dujiao-next/internal/platform/http/ginutil"
  	"github.com/dujiao-next/internal/platform/http/response"
++	"github.com/dujiao-next/internal/shared/catalogthumb"
  
-@@ -14,14 +16,20 @@ type PublicQueries interface {
+ 	"github.com/gin-gonic/gin"
+ )
+@@ -14,14 +17,20 @@ type PublicQueries interface {
  }
  
  type PublicHandler struct {
@@ -2098,12 +2118,17 @@ index d99fea0..118c7f2 100644
  }
  
  func (handler *PublicHandler) List(c *gin.Context) {
-@@ -30,5 +38,40 @@ func (handler *PublicHandler) List(c *gin.Context) {
+@@ -30,5 +39,45 @@ func (handler *PublicHandler) List(c *gin.Context) {
  		ginutil.RespondError(c, response.CodeInternal, "error.category_fetch_failed", err)
  		return
  	}
 -	response.Success(c, categorypresenter.List(categories))
 +	presented := categorypresenter.List(categories)
++	if c.Query("thumbs") == "1" {
++		for i := range presented {
++			presented[i].Icon = catalogthumb.URL(presented[i].Icon, c.Request.Host)
++		}
++	}
 +	if c.Query("include_product_counts") != "1" {
 +		response.Success(c, presented)
 +		return
@@ -2606,7 +2631,7 @@ index e73e914..abcf527 100644
 +	}
 +}
 diff --git a/internal/modules/catalog/product/transport/http/public_handler.go b/internal/modules/catalog/product/transport/http/public_handler.go
-index ed1fcf8..a0aa64d 100644
+index ed1fcf8..e979d27 100644
 --- a/internal/modules/catalog/product/transport/http/public_handler.go
 +++ b/internal/modules/catalog/product/transport/http/public_handler.go
 @@ -29,7 +29,7 @@ const publicRelatedPostsLimit = 6
@@ -2618,7 +2643,15 @@ index ed1fcf8..a0aa64d 100644
  	GetPublicBySlugForTenant(tenant reseller.TenantContext, slug string) (*productdomain.Product, error)
  	ApplyAutoStockCounts(products []productdomain.Product) error
  }
-@@ -112,7 +112,11 @@ func (h *PublicHandler) GetProducts(c *gin.Context) {
+@@ -108,11 +108,19 @@ func isResellerTenant(tenant reseller.TenantContext) bool {
+ // GetProducts 获取商品列表
+ func (h *PublicHandler) GetProducts(c *gin.Context) {
+ 	page, pageSize := ginutil.ParsePagination(c)
++	cards := c.Query("view") == "ledger-cards"
++	if cards {
++		page, pageSize = ginutil.ParsePaginationWithBounds(c, "page", "page_size", 20, 300)
++	}
+ 	categoryID := c.Query("category_id")
  	search := strings.TrimSpace(c.Query("search"))
  	tenant := tenantFromRequest(c)
  
@@ -2631,6 +2664,21 @@ index ed1fcf8..a0aa64d 100644
  	if err != nil {
  		ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", err)
  		return
+@@ -150,6 +158,14 @@ func (h *PublicHandler) GetProducts(c *gin.Context) {
+ 	}
+ 
+ 	pagination := response.BuildPagination(page, pageSize, total)
++	if cards {
++		result := make([]productpresenter.CatalogCard, 0, len(decorated))
++		for _, p := range decorated {
++			result = append(result, productpresenter.NewCatalogCard(p, c.Request.Host))
++		}
++		response.SuccessWithPage(c, result, pagination)
++		return
++	}
+ 	response.SuccessWithPage(c, decorated, pagination)
+ }
+ 
 diff --git a/internal/modules/order/application/order_service.go b/internal/modules/order/application/order_service.go
 index 4900b2b..c8c20c6 100644
 --- a/internal/modules/order/application/order_service.go
@@ -2932,3 +2980,315 @@ index 827ba8c..15e1c48 100644
  		{raw: "unknown", want: constants.StorefrontTemplateClassic},
  	}
  	for _, tc := range cases {
+diff --git a/internal/modules/catalog/product/transport/presenter/product.go b/internal/modules/catalog/product/transport/presenter/product.go
+index 48def1a..a28a0c7 100644
+--- a/internal/modules/catalog/product/transport/presenter/product.go
++++ b/internal/modules/catalog/product/transport/presenter/product.go
+@@ -1,6 +1,7 @@
+ package presenter
+ 
+ import (
++	"github.com/dujiao-next/internal/shared/catalogthumb"
+ 	"time"
+ 
+ 	categorypresenter "github.com/dujiao-next/internal/modules/catalog/category/transport/presenter"
+@@ -132,3 +133,48 @@ type MemberLevelPrice struct {
+ 	SKUID         uint         `json:"sku_id"`
+ 	PriceAmount   money.Amount `json:"price_amount"`
+ }
++
++type cardSKU struct {
++	ID        uint          `json:"id"`
++	IsActive  bool          `json:"is_active"`
++	Price     money.Amount  `json:"price_amount"`
++	Promotion *money.Amount `json:"promotion_price_amount,omitempty"`
++}
++type CatalogCard struct {
++	ID           uint                       `json:"id"`
++	CategoryID   uint                       `json:"category_id"`
++	Category     categorypresenter.Category `json:"category"`
++	Slug         string                     `json:"slug"`
++	Title        jsonmap.JSON               `json:"title"`
++	Description  jsonmap.JSON               `json:"description"`
++	Images       []string                   `json:"images"`
++	Price        money.Amount               `json:"price_amount"`
++	Promotion    *money.Amount              `json:"promotion_price_amount,omitempty"`
++	MemberPrices []MemberLevelPrice         `json:"member_prices,omitempty"`
++	SKUs         []cardSKU                  `json:"skus,omitempty"`
++	Fulfillment  string                     `json:"fulfillment_type"`
++	Stock        string                     `json:"stock_status"`
++	Mode         string                     `json:"stock_display_mode"`
++	Hidden       bool                       `json:"stock_quantity_hidden"`
++	SoldOut      bool                       `json:"is_sold_out"`
++	Manual       int                        `json:"manual_stock_available"`
++	Auto         int64                      `json:"auto_stock_available"`
++}
++
++func NewCatalogCard(p Product, host string) CatalogCard {
++	cat := p.Category
++	cat.Icon = catalogthumb.URL(cat.Icon, host)
++	row := CatalogCard{ID: p.ID, CategoryID: p.CategoryID, Category: cat, Slug: p.Slug, Title: p.Title, Description: p.Description,
++		Price: p.PriceAmount, Promotion: p.PromotionPriceAmount, MemberPrices: p.MemberPrices, Fulfillment: p.FulfillmentType,
++		Stock: p.StockStatus, Mode: p.StockDisplayMode, Hidden: p.StockQuantityHidden, SoldOut: p.IsSoldOut,
++		Manual: p.ManualStockAvailable, Auto: p.AutoStockAvailable}
++	if len(p.Images) > 0 {
++		row.Images = []string{catalogthumb.URL(p.Images[0], host)}
++	}
++	for _, sku := range p.SKUs {
++		if sku.IsActive {
++			row.SKUs = append(row.SKUs, cardSKU{ID: sku.ID, IsActive: true, Price: sku.PriceAmount, Promotion: sku.PromotionPriceAmount})
++		}
++	}
++	return row
++}
+diff --git a/scripts/ledger-thumbnails.py b/scripts/ledger-thumbnails.py
+new file mode 100644
+index 0000000..d38f84f
+--- /dev/null
++++ b/scripts/ledger-thumbnails.py
+@@ -0,0 +1,127 @@
++"""Build Ledger catalogue thumbnails without modifying product records or source files."""
++import argparse
++import hashlib
++import io
++import json
++import os
++from pathlib import Path
++import sqlite3
++import tempfile
++from urllib.parse import urlsplit
++
++from PIL import Image, ImageOps, ImageSequence
++
++SIZE = 108
++MAX_PIXELS = 18_000_000
++MAX_ANIMATED_PIXELS = 64_000_000
++VERSION = '108-webp-v1'
++
++
++def atomic_write(path, body):
++    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
++        tmp = Path(f.name)
++        try:
++            f.write(body)
++            f.flush()
++            os.fchmod(f.fileno(), 0o644)
++            os.replace(tmp, path)
++        finally:
++            tmp.unlink(missing_ok=True)
++
++
++def encode(data):
++    with Image.open(io.BytesIO(data)) as image:
++        if image.width * image.height > MAX_PIXELS or image.format not in ('JPEG', 'PNG', 'GIF', 'WEBP'):
++            return None
++        frames = []
++        times = []
++        loop = image.info.get('loop')
++        for frame in ImageSequence.Iterator(image):
++            if len(frames) >= 350 or (len(frames) + 1) * image.width * image.height > MAX_ANIMATED_PIXELS:
++                return None
++            view = ImageOps.exif_transpose(frame.convert('RGBA'))
++            view.thumbnail((SIZE, SIZE), Image.Resampling.LANCZOS)
++            frames.append(view)
++            times.append(frame.info.get('duration', 0))
++        out = io.BytesIO()
++        options = dict(lossless=True, method=4)
++        if len(frames) > 1:
++            options.update(lossless=False, quality=90, alpha_quality=100, save_all=True, append_images=frames[1:], duration=times,
++                           loop=(loop + 1 if image.format == 'GIF' and loop else loop) if loop is not None else 1)
++        frames[0].save(out, format='WEBP', **options)
++        return out.getvalue() if out.tell() < len(data) else None
++
++
++def public_sources(db):
++    for icon, in db.execute('SELECT icon FROM categories WHERE is_active=1 AND deleted_at IS NULL'):
++        yield icon
++    for images, in db.execute('SELECT images FROM products WHERE is_active=1 AND deleted_at IS NULL'):
++        try:
++            values = json.loads(images or '[]')
++            if isinstance(values, list) and values:
++                yield values[0]
++        except (ValueError, TypeError):
++            continue
++    for raw, in db.execute("SELECT value_json FROM settings WHERE key='site_config'"):
++        conf = json.loads(raw)
++        yield (conf.get('brand') or {}).get('site_icon')
++
++
++def generate(root, host):
++    uploads = (root / 'uploads').resolve()
++    out = uploads / 'ledger-thumbs'
++    state = root / 'ledger-cache'
++    out.mkdir(exist_ok=True)
++    state.mkdir(exist_ok=True)
++    manifest = state / 'thumbnails.json'
++    old = json.loads(manifest.read_text()) if manifest.exists() else {}
++    current = {}
++    memo = {}
++    converted = 0
++    with sqlite3.connect((root / 'db/dujiao.db').resolve().as_uri() + '?mode=ro', uri=True) as db:
++        paths = set(s for s in public_sources(db) if isinstance(s, str) and s)
++    for src in sorted(paths):
++        url = urlsplit(src)
++        if url.netloc and (url.netloc != host or url.scheme not in ('https', 'http')):
++            continue
++        key = '/' + url.path.lstrip('/')
++        if not key.startswith('/uploads/') or url.query or url.fragment:
++            continue
++        path = (root / key[1:]).resolve()
++        if uploads not in path.parents or out in path.parents:
++            continue
++        try:
++            info = path.stat()
++            if not path.is_file() or not 0 < info.st_size <= 16_000_000:
++                continue
++            signature = {'size': info.st_size, 'mtime': str(info.st_mtime_ns), 'version': VERSION}
++            cached = old.get(key, {})
++            if cached.get('stamp') == signature and (not cached['file'] or (out / cached['file']).is_file()):
++                current[key] = cached
++                continue
++            data = path.read_bytes()
++            digest = hashlib.sha256(data).hexdigest()
++            if digest not in memo:
++                name = hashlib.sha256((VERSION + digest).encode()).hexdigest() + '.webp'
++                if not (out / name).is_file():
++                    result = encode(data)
++                    if result:
++                        atomic_write(out / name, result)
++                        converted += 1
++                    else:
++                        name = ''
++                memo[digest] = name
++            current[key] = {'stamp': signature, 'file': memo[digest]}
++        except (OSError, ValueError, Image.DecompressionBombError):
++            continue
++    if current != old or not manifest.exists():
++        atomic_write(manifest, json.dumps(current, separators=(',', ':')).encode())
++    print('thumbnail sources:', len(current), 'optimized:', sum(bool(v['file']) for v in current.values()), 'new images:', converted)
++
++
++if __name__ == '__main__':
++    p = argparse.ArgumentParser()
++    p.add_argument('root', type=Path)
++    p.add_argument('--host', default='')
++    args = p.parse_args()
++    generate(args.root, args.host)
+diff --git a/internal/modules/settings/transport/http/public/handler.go b/internal/modules/settings/transport/http/public/handler.go
+index d65c925..42ffe29 100644
+--- a/internal/modules/settings/transport/http/public/handler.go
++++ b/internal/modules/settings/transport/http/public/handler.go
+@@ -2,6 +2,7 @@ package publicconfighttp
+ 
+ import (
+ 	"context"
++	"github.com/dujiao-next/internal/shared/catalogthumb"
+ 	"strings"
+ 	"time"
+ 
+@@ -144,7 +145,7 @@ func (h *Handler) GetConfig(c *gin.Context) {
+ 	if hit, err := h.cache.GetJSON(c.Request.Context(), cacheKey, &cached); err == nil && hit {
+ 		cached["server_time"] = time.Now().UnixMilli()
+ 		cached["app_version"] = version.Version
+-		response.Success(c, cached)
++		sendStorefrontConfig(c, cached)
+ 		return
+ 	}
+ 
+@@ -243,6 +244,16 @@ func (h *Handler) GetConfig(c *gin.Context) {
+ 	_ = h.cache.SetJSON(c.Request.Context(), cacheKey, data, publicConfigCacheTTL)
+ 	data["server_time"] = time.Now().UnixMilli()
+ 	data["app_version"] = version.Version
++	sendStorefrontConfig(c, data)
++}
++func sendStorefrontConfig(c *gin.Context, data map[string]interface{}) {
++	if brand, ok := data["brand"].(map[string]interface{}); ok {
++		if icon, ok := brand["site_icon"].(string); ok && icon != "" {
++			if thumb := catalogthumb.URL(icon, c.Request.Host); thumb != icon {
++				data["site_icon_thumbnail"] = thumb
++			}
++		}
++	}
+ 	response.Success(c, data)
+ }
+ 
+diff --git a/frontend/user/src/stores/app.ts b/frontend/user/src/stores/app.ts
+index b338621..387a683 100644
+--- a/frontend/user/src/stores/app.ts
++++ b/frontend/user/src/stores/app.ts
+@@ -16,7 +16,7 @@ export const useAppStore = defineStore('app', () => {
+     // 服务器与客户端的时间偏移量（毫秒），serverTime = clientTime + offset
+     const serverTimeOffset = ref(0)
+     const siteIconHref = computed(() => {
+-        const siteIcon = String(config.value?.brand?.site_icon || '').trim()
++        const siteIcon = String(config.value?.site_icon_thumbnail || config.value?.brand?.site_icon || '').trim()
+         return siteIcon ? getImageUrl(siteIcon) : '/dj.svg'
+     })
+     const isResellerTenant = computed(() => {
+@@ -69,17 +69,25 @@ export const useAppStore = defineStore('app', () => {
+     }
+ 
+     // 加载全局配置
+-    const loadConfig = async (force = false) => {
+-        if (config.value && !force) {
++    let fetchedAt = 0
++    let pendingConfig: Promise<void> | undefined
++    const loadConfig = async (force = false, maxAge = Infinity) => {
++        if (pendingConfig) return pendingConfig
++        if (config.value && !force && Date.now() - fetchedAt < maxAge) {
+             applySEO()
+             applyCustomScripts(config.value?.scripts)
+             return
+         }
++        pendingConfig = refreshConfig(force).finally(() => { pendingConfig = undefined })
++        return pendingConfig
++    }
++    const refreshConfig = async (force: boolean) => {
+         if (!force) loading.value = true
+         try {
+             const requestTime = Date.now()
+             const response = await configAPI.get()
+             config.value = response.data.data
++            fetchedAt = Date.now()
+             // 计算服务器与客户端的时间偏移量
+             if (config.value?.server_time) {
+                 const responseTime = Date.now()
+diff --git a/frontend/user/src/composables/useLogin.ts b/frontend/user/src/composables/useLogin.ts
+index dcbd019..b950387 100644
+--- a/frontend/user/src/composables/useLogin.ts
++++ b/frontend/user/src/composables/useLogin.ts
+@@ -430,7 +430,7 @@ export function useLogin() {
+   }
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+     const win = window as Window & Record<string, any>
+     win[telegramCallbackName] = handleTelegramAuth
+     renderTelegramWidget()
+diff --git a/frontend/user/src/composables/useRegister.ts b/frontend/user/src/composables/useRegister.ts
+index 8cfde70..8211a93 100644
+--- a/frontend/user/src/composables/useRegister.ts
++++ b/frontend/user/src/composables/useRegister.ts
+@@ -238,7 +238,7 @@ export function useRegister() {
+   const handleRegister = debounceAsync(performRegister, 200)
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+   })
+ 
+   return {
+diff --git a/frontend/user/src/composables/useForgot.ts b/frontend/user/src/composables/useForgot.ts
+index 933442b..e602b6b 100644
+--- a/frontend/user/src/composables/useForgot.ts
++++ b/frontend/user/src/composables/useForgot.ts
+@@ -137,7 +137,7 @@ export function useForgot() {
+   const handleReset = debounceAsync(performReset, 200)
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+   })
+ 
+   return {

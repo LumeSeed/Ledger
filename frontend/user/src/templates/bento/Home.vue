@@ -34,7 +34,7 @@
               </div>
 
               <div class="flex items-center gap-2 text-xs">
-                <button @click="catalogOnlyAuto=!catalogOnlyAuto; catalogPage=1"
+                <button @click="catalogOnlyAuto=!catalogOnlyAuto"
                   type="button"
                   
                   :class="'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-semibold transition-all ' + (catalogOnlyAuto
