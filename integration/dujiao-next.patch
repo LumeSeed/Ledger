@@ -275,7 +275,7 @@ index 4c5a42f..eee2c86 100644
      const resolvedOrderNo = String(order.value?.order_no || orderNoQuery.value || '').trim()
      if (!resolvedOrderNo) return
 diff --git a/frontend/user/src/i18n/locales/en-US.json b/frontend/user/src/i18n/locales/en-US.json
-index c28ea1a..5e482e0 100644
+index c28ea1a..5f25248 100644
 --- a/frontend/user/src/i18n/locales/en-US.json
 +++ b/frontend/user/src/i18n/locales/en-US.json
 @@ -1,5 +1,9 @@
@@ -288,7 +288,7 @@ index c28ea1a..5e482e0 100644
      "siteName": "Dujiao-Next",
      "loading": "Loading...",
      "error": "Error",
-@@ -52,6 +56,420 @@
+@@ -52,6 +56,421 @@
      "notice": "Notice",
      "about": "About"
    },
@@ -368,7 +368,8 @@ index c28ea1a..5e482e0 100644
 +    "sortStock": "In stock first",
 +    "catalogEmpty": "No matching digital products",
 +    "catalogEmptyHint": "Try a different keyword or browse all categories",
-+    "registerTitle": "Create a DUJIAO account",
++    "registerTitle": "Create a {siteName} account",
++    "turnstileLabel": "Cloudflare verification",
 +    "loginTitle": "Sign in to your account",
 +    "registerHint": "Join for member discounts, wallet balance, and order management",
 +    "loginHint": "Sign in to access your account and past deliveries",
@@ -709,7 +710,7 @@ index c28ea1a..5e482e0 100644
    "vault": {
      "hero": {
        "badge": "Instant delivery · Digital goods",
-@@ -169,6 +587,7 @@
+@@ -169,6 +588,7 @@
      }
    },
    "products": {
@@ -717,7 +718,7 @@ index c28ea1a..5e482e0 100644
      "priceAria": "Price {price}",
      "promotionPriceAria": "Promotional price {price}",
      "originalPriceAria": "Original price {price}",
-@@ -1554,6 +1973,9 @@
+@@ -1554,6 +1974,9 @@
        "settlementHint": "Locked amounts unlock to available balance after the confirmation window; negative balances come from refund deductions and are offset by later profit."
      },
      "ledger": {
@@ -727,7 +728,7 @@ index c28ea1a..5e482e0 100644
        "title": "Ledger",
        "description": "Filter reseller ledger movements by type and status.",
        "orderId": "Order ID"
-@@ -1624,6 +2046,7 @@
+@@ -1624,6 +2047,7 @@
      }
    },
    "orders": {
@@ -736,7 +737,7 @@ index c28ea1a..5e482e0 100644
      "subtitle": "Check order status and payment",
      "continueShopping": "Continue shopping",
 diff --git a/frontend/user/src/i18n/locales/zh-CN.json b/frontend/user/src/i18n/locales/zh-CN.json
-index 3ec7ba2..d229b7f 100644
+index 3ec7ba2..2965f0f 100644
 --- a/frontend/user/src/i18n/locales/zh-CN.json
 +++ b/frontend/user/src/i18n/locales/zh-CN.json
 @@ -1,5 +1,9 @@
@@ -749,7 +750,7 @@ index 3ec7ba2..d229b7f 100644
      "siteName": "Dujiao-Next",
      "loading": "加载中...",
      "error": "错误",
-@@ -52,6 +56,420 @@
+@@ -52,6 +56,421 @@
      "notice": "公告",
      "about": "关于"
    },
@@ -829,7 +830,8 @@ index 3ec7ba2..d229b7f 100644
 +    "sortStock": "库存优先",
 +    "catalogEmpty": "未找到匹配的数字商品",
 +    "catalogEmptyHint": "请尝试更换关键词或切换回全部分类",
-+    "registerTitle": "注册 DUJIAO 账号",
++    "registerTitle": "注册 {siteName} 账号",
++    "turnstileLabel": "Cloudflare 人机验证",
 +    "loginTitle": "登录个人中心",
 +    "registerHint": "注册后享受会员折扣、钱包余额与完整订单管理",
 +    "loginHint": "登录后同步九项个人中心与历史卡密",
@@ -1170,7 +1172,7 @@ index 3ec7ba2..d229b7f 100644
    "vault": {
      "hero": {
        "badge": "即时发货 · 数字商品",
-@@ -169,6 +587,7 @@
+@@ -169,6 +588,7 @@
      }
    },
    "products": {
@@ -1178,7 +1180,7 @@ index 3ec7ba2..d229b7f 100644
      "priceAria": "价格 {price}",
      "promotionPriceAria": "促销价 {price}",
      "originalPriceAria": "原价 {price}",
-@@ -1502,6 +1921,9 @@
+@@ -1502,6 +1922,9 @@
        "settlementHint": "锁定金额在订单确认期结束后自动转为可用余额；负余额来自退款扣减，需后续利润抵扣。"
      },
      "ledger": {
@@ -1188,7 +1190,7 @@ index 3ec7ba2..d229b7f 100644
        "title": "账务流水",
        "description": "按类型和状态查询分销账务变动。",
        "orderId": "订单 ID"
-@@ -1572,6 +1994,7 @@
+@@ -1572,6 +1995,7 @@
      }
    },
    "orders": {
@@ -1197,7 +1199,7 @@ index 3ec7ba2..d229b7f 100644
      "subtitle": "查看订单状态与支付进度",
      "continueShopping": "继续购物",
 diff --git a/frontend/user/src/i18n/locales/zh-TW.json b/frontend/user/src/i18n/locales/zh-TW.json
-index 49d2d7c..81f0913 100644
+index 49d2d7c..034842b 100644
 --- a/frontend/user/src/i18n/locales/zh-TW.json
 +++ b/frontend/user/src/i18n/locales/zh-TW.json
 @@ -1,5 +1,9 @@
@@ -1210,7 +1212,7 @@ index 49d2d7c..81f0913 100644
      "siteName": "Dujiao-Next",
      "loading": "載入中...",
      "error": "錯誤",
-@@ -52,6 +56,420 @@
+@@ -52,6 +56,421 @@
      "notice": "公告",
      "about": "關於"
    },
@@ -1290,7 +1292,8 @@ index 49d2d7c..81f0913 100644
 +    "sortStock": "庫存優先",
 +    "catalogEmpty": "找不到符合的數位商品",
 +    "catalogEmptyHint": "請嘗試更換關鍵字或切換回全部分類",
-+    "registerTitle": "註冊 DUJIAO 帳號",
++    "registerTitle": "註冊 {siteName} 帳號",
++    "turnstileLabel": "Cloudflare 人機驗證",
 +    "loginTitle": "登入個人中心",
 +    "registerHint": "註冊後享有會員折扣、錢包餘額與完整訂單管理",
 +    "loginHint": "登入後同步個人中心與歷史卡密",
@@ -1631,7 +1634,7 @@ index 49d2d7c..81f0913 100644
    "vault": {
      "hero": {
        "badge": "即時發貨 · 數位商品",
-@@ -169,6 +587,7 @@
+@@ -169,6 +588,7 @@
      }
    },
    "products": {
@@ -1639,7 +1642,7 @@ index 49d2d7c..81f0913 100644
      "priceAria": "價格 {price}",
      "promotionPriceAria": "促銷價 {price}",
      "originalPriceAria": "原價 {price}",
-@@ -1554,6 +1973,9 @@
+@@ -1554,6 +1974,9 @@
        "settlementHint": "鎖定金額在訂單確認期結束後自動轉為可用餘額；負餘額來自退款扣減，需後續利潤抵扣。"
      },
      "ledger": {
@@ -1649,7 +1652,7 @@ index 49d2d7c..81f0913 100644
        "title": "帳務流水",
        "description": "按類型和狀態查詢分銷帳務變動。",
        "orderId": "訂單 ID"
-@@ -1624,6 +2046,7 @@
+@@ -1624,6 +2047,7 @@
      }
    },
    "orders": {
