@@ -14,7 +14,7 @@
                   </div>
                   <div>
                     <label for="ckPwd" class="block text-[11px] font-semibold text-[#64748B] mb-1">{{ $t('ledger.checkoutPassword') }}</label>
-                    <input id="ckPwd" v-model="guestPassword" type="password" required class="w-full px-3 py-2.5 text-xs rounded-xl border border-[#E6E8EC]" />
+                    <LedgerPasswordInput id="ckPwd" v-model="guestPassword" required class="w-full px-3 py-2.5 text-xs rounded-xl border border-[#E6E8EC]" />
                   </div>
                 </div>
                 <div v-if="guestCaptchaEnabled" class="space-y-2">
@@ -87,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import LedgerPasswordInput from './components/LedgerPasswordInput.vue'
 import { ArrowLeft } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useLedger } from './ledgerContext'

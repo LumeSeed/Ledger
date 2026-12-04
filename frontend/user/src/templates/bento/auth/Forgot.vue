@@ -27,7 +27,7 @@
         </div>
         <div>
           <label for="resetPassword" class="block font-semibold mb-1">{{ $t('auth.forgot.newPasswordLabel') }}</label>
-          <input id="resetPassword" v-model="newPassword" type="password" autocomplete="new-password" required :placeholder="$t('auth.forgot.newPasswordPlaceholder')" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E8EC]" />
+          <LedgerPasswordInput id="resetPassword" v-model="newPassword" autocomplete="new-password" required :placeholder="$t('auth.forgot.newPasswordPlaceholder')" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E8EC]" />
         </div>
         <p v-if="error" role="alert" class="text-xs text-red-600 dark:text-red-400">{{ error }}</p>
         <button type="submit" :disabled="userAuthStore.loading" class="w-full py-3 rounded-full bg-[#0B0D12] dark:bg-[#FF4F17] text-white font-semibold text-sm hover:opacity-90 disabled:opacity-50">
@@ -43,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import LedgerPasswordInput from '../components/LedgerPasswordInput.vue'
 import { ref } from 'vue'
 import ImageCaptcha from '../../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../../components/captcha/TurnstileCaptcha.vue'

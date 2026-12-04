@@ -13,7 +13,7 @@
           </div>
           <div>
             <label for="authPwd" class="block font-semibold mb-1">{{ $t('auth.login.passwordLabel') }}</label>
-            <input id="authPwd" v-model="password" type="password" autocomplete="current-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E8EC]" />
+            <LedgerPasswordInput id="authPwd" v-model="password" autocomplete="current-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E8EC]" />
           </div>
           <div v-if="loginCaptchaEnabled">
             <p class="block font-semibold mb-1">{{ $t(captchaProvider === 'turnstile' ? 'ledger.turnstileLabel' : 'auth.common.captchaLabel') }}</p>
@@ -42,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import LedgerPasswordInput from './components/LedgerPasswordInput.vue'
 import { ref } from 'vue'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'

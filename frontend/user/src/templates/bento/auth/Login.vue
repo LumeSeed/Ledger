@@ -16,7 +16,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-[#64748B] mb-2">{{ $t('bento.prototype.loginPassword') }}</label>
-                <input id="login-pwd" v-model="password" type="password" required class="w-full px-4 py-3 rounded-xl border border-[#E6E8EC] text-xs outline-none focus:border-[#FF4F17]" />
+                <LedgerPasswordInput id="login-pwd" v-model="password" required class="w-full px-4 py-3 rounded-xl border border-[#E6E8EC] text-xs outline-none focus:border-[#FF4F17]" />
               </div>
               <button type="submit" class="w-full py-3 rounded-xl bg-[#0B0D12] hover:bg-[#FF4F17] text-white text-xs font-bold transition-all shadow-cta">
                 {{ $t('bento.prototype.loginNow') }}
@@ -33,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import LedgerPasswordInput from '../components/LedgerPasswordInput.vue'
 import { computed } from 'vue'
 import { useLogin } from '../../../composables/useLogin'
 import { useRouter } from 'vue-router'

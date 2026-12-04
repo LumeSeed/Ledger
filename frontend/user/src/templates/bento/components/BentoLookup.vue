@@ -23,10 +23,9 @@
                   :placeholder="$t('ledger.orderEmail')"
                   class="w-full px-3 py-2 text-xs rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-slate-400 focus:outline-none focus:border-[#FF4F17]/60"
                 />
-                <input
+                <LedgerPasswordInput
                   v-if="!auth.isAuthenticated"
                   id="dockPwd" v-model="password"
-                  type="password"
                   required
                   :placeholder="$t('ledger.orderPassword')"
                   class="w-full px-3 py-2 text-xs rounded-xl bg-white/[0.06] border border-white/10 text-white placeholder-slate-400 focus:outline-none focus:border-[#FF4F17]/60"
@@ -64,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import LedgerPasswordInput from './LedgerPasswordInput.vue'
 import { Send, ShieldCheck, Zap } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { memberOrderLocation } from '../ledgerOrders'

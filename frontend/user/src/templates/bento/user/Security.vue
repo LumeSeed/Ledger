@@ -3,8 +3,8 @@
             <div class="bento-panel p-5 space-y-3">
               <h2 class="text-sm font-extrabold">{{ $t('personalCenter.security.passwordTitle') }}</h2>
               <form @submit.prevent="savePassword()" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <input v-model="oldPassword" type="password" required autocomplete="current-password" :placeholder="$t('personalCenter.security.currentPasswordLabel')" class="px-3 py-2 text-xs rounded-xl border border-[#E6E8EC]" />
-                <input v-model="newPassword" type="password" required autocomplete="new-password" :placeholder="$t('personalCenter.security.newPasswordLabel')" class="px-3 py-2 text-xs rounded-xl border border-[#E6E8EC]" />
+                <LedgerPasswordInput v-model="oldPassword" required autocomplete="current-password" :placeholder="$t('personalCenter.security.currentPasswordLabel')" class="px-3 py-2 text-xs rounded-xl border border-[#E6E8EC]" />
+                <LedgerPasswordInput v-model="newPassword" required autocomplete="new-password" :placeholder="$t('personalCenter.security.newPasswordLabel')" class="px-3 py-2 text-xs rounded-xl border border-[#E6E8EC]" />
                 <button type="submit" class="px-4 py-2 rounded-xl bg-[#0B0D12] dark:bg-[#FF4F17] text-white text-xs font-semibold">{{ $t('ledger.updatePassword') }}</button>
               </form>
             </div>
@@ -21,6 +21,7 @@
 </template>
 
 <script setup lang="ts">
+import LedgerPasswordInput from '../components/LedgerPasswordInput.vue'
 import { computed, onMounted, ref } from 'vue'
 import { userProfileAPI } from '../../../api'
 import { userTotpAPI } from '../../../api/auth'

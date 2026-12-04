@@ -8,7 +8,7 @@
           <form @submit.prevent="executeGuestLookup()" class="bento-panel p-5 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input id="glEmail" v-model="email" type="email" required :placeholder="$t('ledger.orderEmail')" class="px-3.5 py-2.5 text-xs rounded-xl border border-[#E6E8EC]" />
-              <input id="glPwd" v-model="orderPassword" type="password" required :placeholder="$t('ledger.orderPassword')" class="px-3.5 py-2.5 text-xs rounded-xl border border-[#E6E8EC]" />
+              <LedgerPasswordInput id="glPwd" v-model="orderPassword" required :placeholder="$t('ledger.orderPassword')" class="px-3.5 py-2.5 text-xs rounded-xl border border-[#E6E8EC]" />
               <input id="glSn" v-model="orderNo" type="text" :placeholder="$t('ledger.optionalOrderNo')" class="px-3.5 py-2.5 text-xs rounded-xl border border-[#E6E8EC]" />
             </div>
             <button type="submit" :disabled="loading" class="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#FF4F17] hover:bg-[#E8430F] text-white text-xs font-semibold shadow-cta">
@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import LedgerPasswordInput from './components/LedgerPasswordInput.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useGuestOrders } from '../../composables/useGuestOrders'
 import { useLedger, useLedgerState } from './ledgerContext'
