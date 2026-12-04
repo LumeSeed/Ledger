@@ -3,7 +3,6 @@
     <div class="bento-panel p-6 sm:p-7 space-y-5">
       <div>
         <h1 class="text-xl font-extrabold text-[#0B0D12] dark:text-white">{{ $t('ledger.loginTitle') }}</h1>
-        <p class="text-xs text-[#64748B] mt-1">{{ $t('ledger.loginHint') }}</p>
       </div>
 
       <form class="space-y-3 text-xs" @submit.prevent="submit">
@@ -34,8 +33,9 @@
         </button>
       </form>
 
-      <div v-if="registrationEnabled" class="text-center text-xs text-[#64748B]">
-        {{ $t('bento.prototype.needAccount') }}<RouterLink :to="registerLink" class="text-[#FF4F17] font-semibold">{{ $t('ledger.registerAction') }}</RouterLink>
+      <div v-if="(step === 'password' && emailVerificationEnabled) || registrationEnabled" class="flex items-center justify-between gap-3 text-xs">
+        <RouterLink v-if="step === 'password' && emailVerificationEnabled" :to="{ name: 'user-forgot' }" class="inline-flex min-h-6 items-center text-[#64748B] dark:text-slate-400 hover:underline">{{ $t('auth.login.forgot') }}</RouterLink>
+        <RouterLink v-if="registrationEnabled" :to="registerLink" class="ml-auto inline-flex min-h-6 items-center text-[#FF4F17] font-semibold hover:underline">{{ $t('ledger.registerAction') }}</RouterLink>
       </div>
     </div>
   </div>
@@ -49,7 +49,7 @@ import { useLogin } from '../../composables/useLogin'
 
 const { email, password, step, totpCode, loginCaptchaEnabled, captchaProvider, captchaPayload,
   turnstileToken, turnstileSiteKey, imageCaptchaRef, turnstileRef, handleCaptchaConfigStale,
-  handleLogin, handleVerify2FA, formValidation, error, registrationEnabled, registerLink } = useLogin()
+  handleLogin, handleVerify2FA, formValidation, error, registrationEnabled, emailVerificationEnabled, registerLink } = useLogin()
 // Vue assigns these template refs so the auth composable can reset failed challenges.
 void imageCaptchaRef
 void turnstileRef

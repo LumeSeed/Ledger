@@ -3,7 +3,7 @@
     <div class="bento-panel p-6 sm:p-7 space-y-5">
       <div>
         <h1 class="text-xl font-extrabold text-[#0B0D12] dark:text-white">{{ storefrontName ? $t('ledger.registerTitle', { siteName: storefrontName }) : $t('auth.register.title') }}</h1>
-        <p class="text-xs text-[#64748B] mt-1">{{ $t(registrationEnabled ? 'ledger.registerHint' : 'auth.register.registrationDisabled') }}</p>
+        <p v-if="!registrationEnabled" class="text-xs text-[#64748B] mt-1">{{ $t('auth.register.registrationDisabled') }}</p>
       </div>
 
       <form v-if="registrationEnabled" class="space-y-3 text-xs" @submit.prevent="register">
