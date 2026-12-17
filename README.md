@@ -10,13 +10,13 @@ Ledger 是为 Dujiao-Next 制作的数字商品商城前台模板。桌面首页
 
 | 页面 | 可以做什么 |
 | --- | --- |
-| 首页与分类 | 搜索分类和商品，筛选自动交付，按价格或库存排序。商品每页最多 20 件，售罄商品排在各自分类末尾。 |
+| 首页与分类 | 搜索分类和商品，筛选自动交付，按价格或库存排序。首页和分类页默认在各分类内按价格升序排列，每页最多 20 件，售罄商品排在各自分类末尾。 |
 | 商品详情 | 切换 SKU 查看价格和库存。最多 4 个规格时直接点选，超过 4 个时可在下拉框里搜索。详情正文读取后台编辑的商品详情。 |
 | 购物车与支付 | 调整数量、立即购买或从购物车结算。优惠码、余额和可用支付渠道由站点配置及订单报价决定。 |
 | 博客与文章 | 在页脚「商城 → 博客」浏览和搜索已发布文章，打开正文、封面及关联商品。博客入口跟随后台导航配置。 |
 | 订单查询 | 游客用下单邮箱和查单密码查询，可用订单号缩小范围。会员登录后可直接在「我的订单」查看订单及已交付的卡密。 |
 
-顶栏可在「搜商品」和「查订单」间切换，按 `⌘ K` 或 `Ctrl K` 聚焦搜索。界面提供简体中文、繁體中文和 English。主题首次跟随系统外观，手动切换后会记住选择。手机端的商品分类和账户菜单共用左侧抽屉，首页和分类目录另有悬浮查单入口。
+顶栏可在「搜商品」和「查订单」间切换，按 `⌘ K` 或 `Ctrl K` 聚焦搜索。界面提供简体中文、繁體中文和 English。初次访问采用后台设置的亮色、暗色或跟随系统模式。手动切换后优先使用个人选择，旧版 Ledger 的偏好会自动迁移。手机端的商品分类和账户菜单共用左侧抽屉，首页和分类目录另有悬浮查单入口。
 
 ## 桌面截图
 
@@ -42,11 +42,11 @@ Ledger 是为 Dujiao-Next 制作的数字商品商城前台模板。桌面首页
 | 推广返利 | `/me/affiliate` | 资料设置 | `/me/profile` |
 | 分销中心 | `/reseller` | | |
 
-分销申请、推广返利和 API 凭证按站点配置及账户权限开放。
+分销申请、推广返利和 API 凭证按站点配置及账户权限开放。分销子站按 v1.6.2 的规则隐藏推广返利入口。
 
 ## 安装教程
 
-本仓库提供 Vue 组件、后台模板选项以及配套的商品和订单接口改动。安装需要 **Dujiao-Next 源码**。已验证的上游版本为 [dujiao-next/dujiao-next 的 `008eea9` 提交](https://github.com/dujiao-next/dujiao-next/tree/008eea9678317b93abf6a8b58221788db745d2ea)。下列命令适用于 macOS 或 Linux，使用 Git、Python 3、Node.js 24、pnpm 10.34.3 和 Go 1.26.5。
+本仓库提供 Vue 组件、后台模板选项以及配套的商品和订单接口改动。安装需要 **Dujiao-Next 源码**。适用的上游版本为 [Dujiao-Next v1.6.2](https://github.com/dujiao-next/dujiao-next/releases/tag/v1.6.2)。下列命令适用于 macOS 或 Linux，使用 Git、Python 3、Node.js 24、pnpm 10.34.3 和 Go 1.26.5。
 
 ### 1. 准备源码
 
@@ -54,7 +54,7 @@ Ledger 是为 Dujiao-Next 制作的数字商品商城前台模板。桌面首页
 
 ```bash
 git clone https://github.com/dujiao-next/dujiao-next.git dujiao-next
-git -C dujiao-next switch -c ledger-storefront 008eea9678317b93abf6a8b58221788db745d2ea
+git -C dujiao-next switch -c ledger-storefront v1.6.2
 git clone https://github.com/LumeSeed/Ledger.git Ledger
 cd dujiao-next
 ```

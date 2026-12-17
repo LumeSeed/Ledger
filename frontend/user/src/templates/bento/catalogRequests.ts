@@ -50,11 +50,48 @@ export function pageNumber(input: unknown) {
   const value = Number(input)
   return Number.isSafeInteger(value) && value > 0 ? value : 1
 }
-export function validSort(value: unknown) {
-  return ['price-asc', 'price-desc', 'stock'].includes(String(value)) ? String(value) : 'default'
+export function validSort(value: unknown, fallback = 'default') {
+  return typeof value === 'string' && ['default', 'price-asc', 'price-desc', 'stock'].includes(value) ? value : fallback
 }
-export function prefetchCatalog(query: Record<string, unknown>) {
-  const sorted = validSort(query.sort) !== 'default'
+export function defaultCatalogSort(routeName: unknown, search: unknown) {
+  return routeName === 'category-products' || (routeName === 'home' && !String(search || '').trim()) ? 'price-asc' : 'default'
+}
+
+interface CategoryCount { id: number; count: number }
+export function homePageWindow(categories: CategoryCount[], total: number | undefined, page: number) {
+  if (!total || categories.reduce((sum, cat) => sum + cat.count, 0) !== total) return
+  const start = (Math.min(page, Math.ceil(total / PAGE_SIZE)) - 1) * PAGE_SIZE
+  let offset = 0
+  const groups: CategoryCount[] = []
+  let base = 0
+  for (const cat of categories) {
+    const end = offset + cat.count
+    if (end <= start) base = end
+    else if (cat.count > 0 && offset < start + PAGE_SIZE) groups.push(cat)
+    offset = end
+  }
+  return { groups, total, base }
+}
+
+export function homePageRequest(window: NonNullable<ReturnType<typeof homePageWindow>>) {
+  const query = { auto: false, sorted: true, page: 1 }
+  const requests = window.groups.map(cat => catalogRequest({ ...query, category: cat.id }))
+  const combine = (pages: Page[]) => {
+    if (pages.some((page, i) => page.data.length !== window.groups[i]!.count)) return
+    return { data: pages.flatMap(page => page.data), pagination: { total: window.total }, groupOffset: window.base }
+  }
+  const cached = requests.map(request => request.previous)
+  const previous = cached.every(page => page !== undefined) ? combine(cached) : undefined
+  const result = Promise.all(requests.map(request => request.result)).then(pages =>
+    combine(pages) ?? catalogRequest(query).result)
+  return { previous, result }
+}
+
+export function prefetchCatalog(query: Record<string, unknown>, routeName: unknown) {
+  const sort = validSort(query.sort, defaultCatalogSort(routeName, query.q))
+  // The grouped homepage requests only the categories intersecting the current page.
+  if (routeName === 'home' && !String(query.q || '').trim() && sort === 'price-asc') return
+  const sorted = sort !== 'default'
   void catalogRequest({ search: String(query.q || '').trim(), auto: query.auto === '1',
     sorted, page: sorted ? 1 : pageNumber(query.page) }).result.catch(() => {})
 }

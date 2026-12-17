@@ -38,7 +38,7 @@ export function useLedgerAccount(options: { orders?: boolean; wallet?: boolean; 
     void profile.loadMemberLevels()
     if (options.orders) void loadOrders().catch(displayError)
     if (options.wallet) void loadWallet().catch(displayError)
-    if (options.affiliate) void loadAffiliate().catch(displayError)
+    if (options.affiliate && !ctx.app.isResellerTenant) void loadAffiliate().catch(displayError)
   })
   const currentUser = computed(() => ({
     nickname: profile.profile?.nickname || ctx.auth.user?.nickname || ctx.auth.user?.email || '',

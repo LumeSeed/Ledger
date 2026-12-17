@@ -2,6 +2,7 @@ import { Banknote, CircleUserRound, Gift, Home, KeyRound, Megaphone, ShieldCheck
 import { computed, inject, provide, ref, type InjectionKey } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { isAffiliateAvailableOnSite } from '../../utils/tenantFeature'
 import { useAppStore } from '../../stores/app'
 import { useUserAuthStore } from '../../stores/userAuth'
 import { useToast } from '../../composables/useToast'
@@ -77,9 +78,11 @@ export function useLedger() {
     void router.push(path)
     return true
   }
-  const USER_CENTER_MENUS = computed(() => menus.map(([key,route,icon,label]) => ({
-    key, route, icon, label: translate('personalCenter.tabs.' + label),
-  })))
+  const USER_CENTER_MENUS = computed(() => menus
+    .filter(([key]) => key !== 'affiliate' || isAffiliateAvailableOnSite(app.isResellerTenant))
+    .map(([key, route, icon, label]) => ({
+      key, route, icon, label: translate('personalCenter.tabs.' + label),
+    })))
   const activeMenu = computed(() => USER_CENTER_MENUS.value.find(menu => menu.route === route.path) ?? USER_CENTER_MENUS.value[0]!)
   const goBack = () => router.back()
   function showToast(message: string) { toast.info(message) }

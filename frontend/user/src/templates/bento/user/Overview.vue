@@ -16,11 +16,11 @@
               <a @click="follow($event)" :href="href('/me/wallet')" class="px-4 py-2 rounded-full bg-[#FF4F17] text-white text-xs font-semibold shadow-cta">{{ $t('bento.prototype.walletMenu') }}</a>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 gap-3" :class="app.isResellerTenant ? 'sm:grid-cols-3' : 'sm:grid-cols-4'">
               <div class="bento-panel p-4"><div class="text-[11px] text-[#64748B]">{{ $t('ledger.walletBalance') }}</div><div class="mt-1 text-xl font-extrabold font-mono tabular-nums">{{ formatMoney(currentUser.balance) }}</div></div>
               <div class="bento-panel p-4"><div class="text-[11px] text-[#64748B]">{{ $t('ledger.pastOrders') }}</div><div class="mt-1 text-xl font-extrabold font-mono tabular-nums">{{ myOrders.length }}</div></div>
               <div class="bento-panel p-4"><div class="text-[11px] text-[#64748B]">{{ $t('personalCenter.memberLevel.spendProgress') }}</div><div class="mt-1 text-xl font-extrabold font-mono tabular-nums">{{ formatMoney(currentUser.totalSpent) }}</div></div>
-              <div class="bento-panel p-4"><div class="text-[11px] text-[#64748B]">{{ $t('ledger.availableCommission') }}</div><div class="mt-1 text-xl font-extrabold font-mono tabular-nums text-emerald-600">{{ formatMoney(currentUser.commissionBalance) }}</div></div>
+              <div v-if="!app.isResellerTenant" class="bento-panel p-4"><div class="text-[11px] text-[#64748B]">{{ $t('ledger.availableCommission') }}</div><div class="mt-1 text-xl font-extrabold font-mono tabular-nums text-emerald-600">{{ formatMoney(currentUser.commissionBalance) }}</div></div>
             </div>
 
             <div class="bento-panel p-5 space-y-3">
@@ -43,7 +43,7 @@
 <script setup lang="ts">
 import { ArrowRight } from 'lucide-vue-next'
 import { useLedgerAccount } from './useLedgerAccount'
-const { href, follow, currentUser, myOrders, formatMoney } = useLedgerAccount({ orders: true, wallet: true, affiliate: true })
+const { app, href, follow, currentUser, myOrders, formatMoney } = useLedgerAccount({ orders: true, wallet: true, affiliate: true })
 </script>
 
 <style>

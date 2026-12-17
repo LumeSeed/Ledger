@@ -193,6 +193,7 @@ import { provideLedger, useLedger } from '../ledgerContext'
 import { useNavConfig } from '../../../composables/useNavConfig'
 import { useFooterConfig } from '../../../composables/useFooterConfig'
 import { useCartStore } from '../../../stores/cart'
+import { useTheme } from '../../../utils/theme'
 import '../bento.css'
 
 useHead({
@@ -217,7 +218,8 @@ const { brandDescription, currentYear } = useFooterConfig()
 const cart = useCartStore()
 const currentUser = computed(() => auth.isAuthenticated ? auth.user : null)
 const cartCount = computed(() => cart.items.reduce((sum, item) => sum + item.quantity, 0))
-const dark = ref(false)
+const { theme, toggleTheme: toggleDarkMode } = useTheme()
+const dark = computed(() => theme.value === 'dark')
 const langOpen = ref(false)
 const language = computed(() => app.locale)
 const badge = computed(() => language.value === 'zh-TW' ? '繁體' : language.value === 'en-US' ? 'EN' : '简中')
@@ -247,11 +249,6 @@ function submitSearch() {
     void router.push({ name: 'guest-orders' })
   }
 }
-function toggleDarkMode() {
-  dark.value = !dark.value
-  document.documentElement.classList.toggle('dark', dark.value)
-  localStorage.setItem('dj_theme', dark.value ? 'dark' : 'light')
-}
 function toggleLangDropdown(event: MouseEvent) { event.stopPropagation(); langOpen.value = !langOpen.value }
 function changeLanguage(locale: string) { app.setLocale(locale === 'en' ? 'en-US' : locale); langOpen.value = false }
 function dismissLanguage(event: MouseEvent) {
@@ -263,12 +260,7 @@ function shortcut(event: KeyboardEvent) {
   const field = document.querySelector<HTMLInputElement>(window.matchMedia('(min-width:640px)').matches ? '#navSearchInput' : '#mobileNavSearchInput')
   field?.focus()
 }
-let wasDark = false
 onMounted(() => {
-  wasDark = document.documentElement.classList.contains('dark')
-  const saved = localStorage.getItem('dj_theme')
-  dark.value = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
-  document.documentElement.classList.toggle('dark', dark.value)
   document.addEventListener('keydown', shortcut)
   document.addEventListener('click', dismissLanguage)
 })
@@ -278,7 +270,6 @@ watch(() => route.name, name => {
 onUnmounted(() => {
   document.removeEventListener('keydown', shortcut)
   document.removeEventListener('click', dismissLanguage)
-  document.documentElement.classList.toggle('dark', wasDark)
 })
 watch(() => route.fullPath, () => {
   if (drawerType.value !== 'category' || route.name !== 'category-products' || !selectedHasChildren.value) closeLeftDrawer()

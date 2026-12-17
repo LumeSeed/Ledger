@@ -1,8 +1,8 @@
 diff --git a/frontend/admin/src/i18n/index.ts b/frontend/admin/src/i18n/index.ts
-index 407e0a6..97f4c61 100644
+index 18b5848..dbfcc81 100644
 --- a/frontend/admin/src/i18n/index.ts
 +++ b/frontend/admin/src/i18n/index.ts
-@@ -3205,6 +3205,8 @@ const messages = {
+@@ -3246,6 +3246,8 @@ const messages = {
            vaultModeDesc: '靛蓝暗色科技风，圆体排版，主打数字礼券质感',
            atelierMode: '精密科技',
            atelierModeDesc: '悬浮胶囊导航、命令搜索中枢、Bento 展位与实时回执式数字商店',
@@ -11,7 +11,7 @@ index 407e0a6..97f4c61 100644
            layoutTitle: '商品布局',
            layoutSubtitle: '选择经典与精密科技模板下商品列表的排列方式',
            cardMode: '卡片模式',
-@@ -7929,6 +7931,8 @@ const messages = {
+@@ -8025,6 +8027,8 @@ const messages = {
            vaultModeDesc: '靛藍暗色科技風，圓體排版，主打數位禮券質感',
            atelierMode: '精密科技',
            atelierModeDesc: '懸浮膠囊導航、命令檢索中樞、Bento 展位與即時回執式數位商店',
@@ -20,7 +20,7 @@ index 407e0a6..97f4c61 100644
            layoutTitle: '商品佈局',
            layoutSubtitle: '選擇經典與精密科技模板下商品列表的排列方式',
            cardMode: '卡片模式',
-@@ -12653,6 +12657,8 @@ const messages = {
+@@ -12804,6 +12808,8 @@ const messages = {
            vaultModeDesc: 'Indigo dark-tech look with rounded type, tuned for a digital-voucher feel',
            atelierMode: 'Prism Tech',
            atelierModeDesc: 'Floating dock nav, command search hub, Bento showcase & live receipt checkout',
@@ -30,7 +30,7 @@ index 407e0a6..97f4c61 100644
            layoutSubtitle: 'Choose how the product list is arranged in the Classic and Prism Tech templates',
            cardMode: 'Card Mode',
 diff --git a/frontend/admin/src/views/admin/Settings.vue b/frontend/admin/src/views/admin/Settings.vue
-index 08cdef7..ddc8c78 100644
+index 20294e2..ce8e59e 100644
 --- a/frontend/admin/src/views/admin/Settings.vue
 +++ b/frontend/admin/src/views/admin/Settings.vue
 @@ -220,7 +220,7 @@ const form = reactive({
@@ -40,9 +40,9 @@ index 08cdef7..ddc8c78 100644
 -  storefront_template: 'classic' as 'classic' | 'vault' | 'atelier',
 +  storefront_template: 'classic' as 'classic' | 'vault' | 'atelier' | 'bento',
    template_mode: 'card' as 'card' | 'list',
+   default_theme: 'light' as 'light' | 'dark' | 'system',
  })
- 
-@@ -459,7 +459,7 @@ const fetchSettings = async () => {
+@@ -460,7 +460,7 @@ const fetchSettings = async () => {
        form.template_mode = rawTemplateMode === 'list' ? 'list' : 'card'
  
        const rawStorefrontTemplate = String(data.storefront_template || 'classic').trim()
@@ -50,8 +50,8 @@ index 08cdef7..ddc8c78 100644
 +      form.storefront_template = rawStorefrontTemplate === 'vault' || rawStorefrontTemplate === 'atelier' || rawStorefrontTemplate === 'bento'
          ? rawStorefrontTemplate
          : 'classic'
-     }
-@@ -1143,7 +1143,7 @@ onMounted(() => {
+ 
+@@ -1150,7 +1150,7 @@ onMounted(() => {
  
        <!-- Template Mode Tab -->
        <TabsContent value="template" :forceMount="true" v-show="currentTab === 'template'" class="space-y-6 mt-0">
@@ -60,7 +60,7 @@ index 08cdef7..ddc8c78 100644
        <div class="rounded-xl border border-border bg-card">
          <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4">
            <div>
-@@ -1152,7 +1152,7 @@ onMounted(() => {
+@@ -1159,7 +1159,7 @@ onMounted(() => {
            </div>
          </div>
          <div class="px-6 py-6">
@@ -69,7 +69,7 @@ index 08cdef7..ddc8c78 100644
              <!-- Classic -->
              <Label
                class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
-@@ -1230,6 +1230,31 @@ onMounted(() => {
+@@ -1237,6 +1237,31 @@ onMounted(() => {
                  </svg>
                </div>
              </Label>
@@ -177,10 +177,10 @@ index 800aea4..996a852 100644
  
  export const memberLevelAPI = {
 diff --git a/frontend/user/src/composables/useCheckout.ts b/frontend/user/src/composables/useCheckout.ts
-index f19d6ad..8f16fd4 100644
+index f276acc..adca653 100644
 --- a/frontend/user/src/composables/useCheckout.ts
 +++ b/frontend/user/src/composables/useCheckout.ts
-@@ -801,15 +801,8 @@ export function useCheckout() {
+@@ -802,15 +802,8 @@ export function useCheckout() {
      await loadPreview()
    }
  
@@ -197,7 +197,7 @@ index f19d6ad..8f16fd4 100644
      submitAttempted.value = true
      error.value = ''
      previewError.value = ''
-@@ -832,10 +825,12 @@ export function useCheckout() {
+@@ -833,10 +826,12 @@ export function useCheckout() {
          use_balance: useBalance.value,
        }
  
@@ -211,7 +211,7 @@ index f19d6ad..8f16fd4 100644
          responseData = response.data.data
        } else {
          const response = await guestOrderAPI.createAndPay({
-@@ -855,13 +850,17 @@ export function useCheckout() {
+@@ -856,13 +851,17 @@ export function useCheckout() {
          throw new Error(t('checkout.errors.submitFailed'))
        }
  
@@ -231,6 +231,19 @@ index f19d6ad..8f16fd4 100644
      } catch (err: any) {
        error.value = err.message || t('checkout.errors.submitFailed')
        if (guestCaptchaEnabled.value && captchaProvider.value === 'image') {
+diff --git a/frontend/user/src/composables/useForgot.ts b/frontend/user/src/composables/useForgot.ts
+index 933442b..e602b6b 100644
+--- a/frontend/user/src/composables/useForgot.ts
++++ b/frontend/user/src/composables/useForgot.ts
+@@ -137,7 +137,7 @@ export function useForgot() {
+   const handleReset = debounceAsync(performReset, 200)
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+   })
+ 
+   return {
 diff --git a/frontend/user/src/composables/useGuestOrders.ts b/frontend/user/src/composables/useGuestOrders.ts
 index c981054..43c3922 100644
 --- a/frontend/user/src/composables/useGuestOrders.ts
@@ -253,6 +266,19 @@ index c981054..43c3922 100644
        debouncedLoadOrders(1)
      }
    })
+diff --git a/frontend/user/src/composables/useLogin.ts b/frontend/user/src/composables/useLogin.ts
+index dcbd019..b950387 100644
+--- a/frontend/user/src/composables/useLogin.ts
++++ b/frontend/user/src/composables/useLogin.ts
+@@ -430,7 +430,7 @@ export function useLogin() {
+   }
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+     const win = window as Window & Record<string, any>
+     win[telegramCallbackName] = handleTelegramAuth
+     renderTelegramWidget()
 diff --git a/frontend/user/src/composables/usePayment.ts b/frontend/user/src/composables/usePayment.ts
 index 4c5a42f..eee2c86 100644
 --- a/frontend/user/src/composables/usePayment.ts
@@ -274,8 +300,21 @@ index 4c5a42f..eee2c86 100644
      if (redirected.value || redirecting.value) return
      const resolvedOrderNo = String(order.value?.order_no || orderNoQuery.value || '').trim()
      if (!resolvedOrderNo) return
+diff --git a/frontend/user/src/composables/useRegister.ts b/frontend/user/src/composables/useRegister.ts
+index 8cfde70..8211a93 100644
+--- a/frontend/user/src/composables/useRegister.ts
++++ b/frontend/user/src/composables/useRegister.ts
+@@ -238,7 +238,7 @@ export function useRegister() {
+   const handleRegister = debounceAsync(performRegister, 200)
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+   })
+ 
+   return {
 diff --git a/frontend/user/src/i18n/locales/en-US.json b/frontend/user/src/i18n/locales/en-US.json
-index c28ea1a..5f25248 100644
+index 6d60105..c70b6cd 100644
 --- a/frontend/user/src/i18n/locales/en-US.json
 +++ b/frontend/user/src/i18n/locales/en-US.json
 @@ -1,5 +1,9 @@
@@ -718,7 +757,7 @@ index c28ea1a..5f25248 100644
      "priceAria": "Price {price}",
      "promotionPriceAria": "Promotional price {price}",
      "originalPriceAria": "Original price {price}",
-@@ -1554,6 +1974,9 @@
+@@ -1564,6 +1984,9 @@
        "settlementHint": "Locked amounts unlock to available balance after the confirmation window; negative balances come from refund deductions and are offset by later profit."
      },
      "ledger": {
@@ -728,7 +767,7 @@ index c28ea1a..5f25248 100644
        "title": "Ledger",
        "description": "Filter reseller ledger movements by type and status.",
        "orderId": "Order ID"
-@@ -1624,6 +2047,7 @@
+@@ -1634,6 +2057,7 @@
      }
    },
    "orders": {
@@ -737,7 +776,7 @@ index c28ea1a..5f25248 100644
      "subtitle": "Check order status and payment",
      "continueShopping": "Continue shopping",
 diff --git a/frontend/user/src/i18n/locales/zh-CN.json b/frontend/user/src/i18n/locales/zh-CN.json
-index 3ec7ba2..2965f0f 100644
+index 120aa46..3785344 100644
 --- a/frontend/user/src/i18n/locales/zh-CN.json
 +++ b/frontend/user/src/i18n/locales/zh-CN.json
 @@ -1,5 +1,9 @@
@@ -1180,7 +1219,7 @@ index 3ec7ba2..2965f0f 100644
      "priceAria": "价格 {price}",
      "promotionPriceAria": "促销价 {price}",
      "originalPriceAria": "原价 {price}",
-@@ -1502,6 +1922,9 @@
+@@ -1512,6 +1932,9 @@
        "settlementHint": "锁定金额在订单确认期结束后自动转为可用余额；负余额来自退款扣减，需后续利润抵扣。"
      },
      "ledger": {
@@ -1190,7 +1229,7 @@ index 3ec7ba2..2965f0f 100644
        "title": "账务流水",
        "description": "按类型和状态查询分销账务变动。",
        "orderId": "订单 ID"
-@@ -1572,6 +1995,7 @@
+@@ -1582,6 +2005,7 @@
      }
    },
    "orders": {
@@ -1199,7 +1238,7 @@ index 3ec7ba2..2965f0f 100644
      "subtitle": "查看订单状态与支付进度",
      "continueShopping": "继续购物",
 diff --git a/frontend/user/src/i18n/locales/zh-TW.json b/frontend/user/src/i18n/locales/zh-TW.json
-index 49d2d7c..034842b 100644
+index 2f6b2c5..04d0198 100644
 --- a/frontend/user/src/i18n/locales/zh-TW.json
 +++ b/frontend/user/src/i18n/locales/zh-TW.json
 @@ -1,5 +1,9 @@
@@ -1642,7 +1681,7 @@ index 49d2d7c..034842b 100644
      "priceAria": "價格 {price}",
      "promotionPriceAria": "促銷價 {price}",
      "originalPriceAria": "原價 {price}",
-@@ -1554,6 +1974,9 @@
+@@ -1564,6 +1984,9 @@
        "settlementHint": "鎖定金額在訂單確認期結束後自動轉為可用餘額；負餘額來自退款扣減，需後續利潤抵扣。"
      },
      "ledger": {
@@ -1652,7 +1691,7 @@ index 49d2d7c..034842b 100644
        "title": "帳務流水",
        "description": "按類型和狀態查詢分銷帳務變動。",
        "orderId": "訂單 ID"
-@@ -1624,6 +2047,7 @@
+@@ -1634,6 +2057,7 @@
      }
    },
    "orders": {
@@ -1673,7 +1712,7 @@ index 5e06b40..213aa37 100644
  // 预览用：?template=vault 持久化激活模板（站长正式切换走站点配置）
  initTemplateOverride()
 diff --git a/frontend/user/src/router/index.ts b/frontend/user/src/router/index.ts
-index 4fa9b6d..28373ff 100644
+index 4fa9b6d..9d5bfe8 100644
 --- a/frontend/user/src/router/index.ts
 +++ b/frontend/user/src/router/index.ts
 @@ -3,7 +3,7 @@ import { useUserAuthStore } from '../stores/userAuth'
@@ -1760,12 +1799,21 @@ index 4fa9b6d..28373ff 100644
              name: 'user-register',
              component: templateView('auth/Register', () => import('../views/auth/Register.vue')),
              meta: { userGuest: true }
-@@ -347,11 +357,15 @@ router.beforeEach(async (to, _from, next) => {
+@@ -340,18 +350,25 @@ const router = createRouter({
+ router.beforeEach(async (to, _from, next) => {
+     const userAuthStore = useUserAuthStore()
+     const appStore = useAppStore()
+-    void captureAffiliateFromRoute(to)
+ 
+     // Ensure config is loaded before checking template mode
+     if (!appStore.config) {
          await appStore.loadConfig()
      }
  
++    if (!appStore.isResellerTenant) void captureAffiliateFromRoute(to)
++
 +    if (getActiveTemplate() === 'bento' && (to.name === 'home' || to.name === 'products')) {
-+        void import('../templates/bento/catalogRequests').then(({ prefetchCatalog }) => prefetchCatalog(to.query)).catch(() => {})
++        void import('../templates/bento/catalogRequests').then(({ prefetchCatalog }) => prefetchCatalog(to.query, to.name)).catch(() => {})
 +    }
 +
      if (to.meta.requiresUserAuth) {
@@ -1773,10 +1821,53 @@ index 4fa9b6d..28373ff 100644
              const redirect = encodeURIComponent(to.fullPath)
              next(`/auth/login?redirect=${redirect}`)
 -        } else if (to.meta.resellerConsole && !appStore.canAccessResellerConsole) {
++        } else if (to.name === 'personal-center-affiliate' && appStore.isResellerTenant) {
++            next('/me')
 +        } else if (to.meta.resellerConsole && !appStore.canAccessResellerConsole && !(getActiveTemplate() === 'bento' && to.name === 'reseller-dashboard')) {
              next('/me/orders')
          } else {
              next()
+diff --git a/frontend/user/src/stores/app.ts b/frontend/user/src/stores/app.ts
+index fe2a9cf..142a1cf 100644
+--- a/frontend/user/src/stores/app.ts
++++ b/frontend/user/src/stores/app.ts
+@@ -17,7 +17,7 @@ export const useAppStore = defineStore('app', () => {
+     // 服务器与客户端的时间偏移量（毫秒），serverTime = clientTime + offset
+     const serverTimeOffset = ref(0)
+     const siteIconHref = computed(() => {
+-        const siteIcon = String(config.value?.brand?.site_icon || '').trim()
++        const siteIcon = String(config.value?.site_icon_thumbnail || config.value?.brand?.site_icon || '').trim()
+         return siteIcon ? getImageUrl(siteIcon) : '/dj.svg'
+     })
+     const isResellerTenant = computed(() => {
+@@ -70,17 +70,25 @@ export const useAppStore = defineStore('app', () => {
+     }
+ 
+     // 加载全局配置
+-    const loadConfig = async (force = false) => {
+-        if (config.value && !force) {
++    let fetchedAt = 0
++    let pendingConfig: Promise<void> | undefined
++    const loadConfig = async (force = false, maxAge = Infinity) => {
++        if (pendingConfig) return pendingConfig
++        if (config.value && !force && Date.now() - fetchedAt < maxAge) {
+             applySEO()
+             applyCustomScripts(config.value?.scripts)
+             return
+         }
++        pendingConfig = refreshConfig(force).finally(() => { pendingConfig = undefined })
++        return pendingConfig
++    }
++    const refreshConfig = async (force: boolean) => {
+         if (!force) loading.value = true
+         try {
+             const requestTime = Date.now()
+             const response = await configAPI.get()
+             config.value = response.data.data
++            fetchedAt = Date.now()
+             // 站点默认主题：用户没手动切换过时按站长配置生效，切换过则保留用户选择
+             initTheme(config.value?.default_theme)
+             // 计算服务器与客户端的时间偏移量
 diff --git a/frontend/user/src/stores/buyNow.ts b/frontend/user/src/stores/buyNow.ts
 index c7e8469..3a7e398 100644
 --- a/frontend/user/src/stores/buyNow.ts
@@ -1808,11 +1899,11 @@ index c7e8469..3a7e398 100644
          clear,
      }
 diff --git a/frontend/user/src/stores/cart.ts b/frontend/user/src/stores/cart.ts
-index 62bd226..b33f557 100644
+index c79af6b..91d0a8b 100644
 --- a/frontend/user/src/stores/cart.ts
 +++ b/frontend/user/src/stores/cart.ts
 @@ -1,3 +1,4 @@
-+import { newCheckoutId } from '../utils/checkoutId'
++import { newCheckoutId } from '../utils/checkoutId.ts'
  import { defineStore } from 'pinia'
  import { ref, computed } from 'vue'
  
@@ -1952,6 +2043,55 @@ index e165cb4..d7ff065 100644
              if (loader) return loader()
          }
          return classicLoader()
+diff --git a/frontend/user/src/utils/theme.ts b/frontend/user/src/utils/theme.ts
+index 426e2d7..99c7646 100644
+--- a/frontend/user/src/utils/theme.ts
++++ b/frontend/user/src/utils/theme.ts
+@@ -42,7 +42,9 @@ const getSavedTheme = (): Theme | null => {
+     const saved = readStorage(THEME_CHOICE_KEY)
+     if (isTheme(saved)) return saved
+     // 兼容升级前的选择：迁移到新键后继续沿用，老用户不会被站点默认主题覆盖。
+-    const legacy = readStorage(LEGACY_THEME_KEY)
++    // Ledger 旧版单独记录手动选择，优先沿用该站点的外观。
++    const ledger = readStorage('dj_theme')
++    const legacy = isTheme(ledger) ? ledger : readStorage(LEGACY_THEME_KEY)
+     if (isTheme(legacy)) {
+         writeStorage(THEME_CHOICE_KEY, legacy)
+         return legacy
+diff --git a/frontend/user/tests/cartAutoStock.test.ts b/frontend/user/tests/cartAutoStock.test.ts
+index d17b3ae..386136e 100644
+--- a/frontend/user/tests/cartAutoStock.test.ts
++++ b/frontend/user/tests/cartAutoStock.test.ts
+@@ -5,12 +5,12 @@ import { useCartStore } from '../src/stores/cart.ts'
+ 
+ test('auto stock survives cart insertion, reload and snapshot refresh', (t) => {
+   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+-  let saved: string | null = null
++  const saved = new Map<string, string>()
+   Object.defineProperty(globalThis, 'localStorage', {
+     configurable: true,
+     value: {
+-      getItem: () => saved,
+-      setItem: (_key: string, value: string) => { saved = value },
++      getItem: (key: string) => saved.get(key) ?? null,
++      setItem: (key: string, value: string) => { saved.set(key, value) },
+     },
+   })
+   t.after(() => {
+@@ -27,9 +27,13 @@ test('auto stock survives cart insertion, reload and snapshot refresh', (t) => {
+ 
+   const restored = useCartStore(createPinia())
+   assert.equal(restored.items[0]?.skuAutoStockAvailable, -1)
++  assert.equal(restored.checkoutId, cart.checkoutId)
+   for (const stock of [0, 5, -1]) {
+     restored.patchItem(1, 2, { skuAutoStockAvailable: stock })
+     assert.equal(restored.items[0]?.skuAutoStockAvailable, stock)
+     assert.equal(restored.items[0]?.maxPurchaseQuantity, 3)
++    const refreshed = useCartStore(createPinia())
++    assert.equal(refreshed.items[0]?.skuAutoStockAvailable, stock)
++    assert.equal(refreshed.checkoutId, cart.checkoutId)
+   }
+ })
 diff --git a/internal/app/container/services_foundation.go b/internal/app/container/services_foundation.go
 index 85b7894..653b643 100644
 --- a/internal/app/container/services_foundation.go
@@ -1965,7 +2105,7 @@ index 85b7894..653b643 100644
  		CardSecrets:       c.CardSecretRepo,
  		CardSecretBatches: c.CardSecretBatchRepo,
 diff --git a/internal/app/httpserver/router.go b/internal/app/httpserver/router.go
-index fc3a9ba..bb2dfef 100644
+index fc3a9ba..defb0ac 100644
 --- a/internal/app/httpserver/router.go
 +++ b/internal/app/httpserver/router.go
 @@ -47,6 +47,7 @@ import (
@@ -1987,6 +2127,30 @@ index fc3a9ba..bb2dfef 100644
  	adminContentHandler := contenttransport.NewAdminHandler(
  		c.ContentPostService,
  		c.ContentPostCategoryService,
+@@ -291,7 +294,22 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
+ 		if err := web.RegisterAdmin(r, cfg.Web.AdminPath, web.AdminFS()); err != nil {
+ 			log.Sugar().Fatalf("注册 admin SPA 失败: %v", err)
+ 		}
+-		if err := web.RegisterUser(r, web.UserFS()); err != nil {
++		homeConfig := func(ctx *gin.Context) map[string]any {
++			request := ctx.Request
++			tenant, err := c.ResellerDomainResolver.ResolveRequest(request.Context(), request)
++			if err != nil || !tenant.IsMain {
++				return nil
++			}
++			var site map[string]any
++			if hit, _ := cache.GetJSON(request.Context(), cache.PublicConfigCacheKey(nil), &site); !hit {
++				site, err = c.SettingService.GetConfig(nil)
++			}
++			if err != nil || site[constants.SettingFieldStorefrontTemplate] != constants.StorefrontTemplateBento {
++				return nil
++			}
++			return site
++		}
++		if err := web.RegisterUser(r, web.UserFS(), homeConfig); err != nil {
+ 			log.Sugar().Fatalf("注册 user SPA 失败: %v", err)
+ 		}
+ 	}
 diff --git a/internal/bootstrap/catalogproduct/public_http.go b/internal/bootstrap/catalogproduct/public_http.go
 index 5e005ad..1a7c150 100644
 --- a/internal/bootstrap/catalogproduct/public_http.go
@@ -2063,10 +2227,10 @@ index 5d5b69c..795ba08 100644
  
  func (a orderCreateAdapter) CreateGuestOrder(input ordertransport.CreateGuestOrderInput) (*orderdomain.Order, error) {
 diff --git a/internal/constants/constants.go b/internal/constants/constants.go
-index 3a33fbe..107a32a 100644
+index d3c2d08..33309ce 100644
 --- a/internal/constants/constants.go
 +++ b/internal/constants/constants.go
-@@ -537,6 +537,7 @@ const (
+@@ -538,6 +538,7 @@ const (
  	StorefrontTemplateClassic = "classic"
  	StorefrontTemplateVault   = "vault"
  	StorefrontTemplateAtelier = "atelier"
@@ -2187,7 +2351,7 @@ index 4357b74..b0ff307 100644
  	}
  }
 diff --git a/internal/modules/catalog/product/application/query.go b/internal/modules/catalog/product/application/query.go
-index f9b9e51..50dc622 100644
+index 0b72e98..d31c477 100644
 --- a/internal/modules/catalog/product/application/query.go
 +++ b/internal/modules/catalog/product/application/query.go
 @@ -32,6 +32,11 @@ type HiddenProductRepository interface {
@@ -2303,7 +2467,7 @@ index f9b9e51..50dc622 100644
 +
  // ListForUpstreamSync 上游同步专用：可选包含已下架商品，便于下游识别下架状态
  // includeInactive=true 时返回所有未软删商品（含 is_active=false）
- func (s *Service) ListForUpstreamSync(updatedAfter *time.Time, includeInactive bool, page, pageSize int) ([]productdomain.Product, int64, error) {
+ func (s *Service) ListForUpstreamSync(updatedAfter *time.Time, includeInactive bool, page, pageSize int, categoryID uint) ([]productdomain.Product, int64, error) {
 diff --git a/internal/modules/catalog/product/contract/repository.go b/internal/modules/catalog/product/contract/repository.go
 index f34b3b3..214a715 100644
 --- a/internal/modules/catalog/product/contract/repository.go
@@ -2484,7 +2648,7 @@ index 89f03e7..3fee441 100644
  }
  
 diff --git a/internal/modules/catalog/product/store/gormstore/product_store.go b/internal/modules/catalog/product/store/gormstore/product_store.go
-index 3ebe376..5ef4f5f 100644
+index 97a0eb9..8b5b96a 100644
 --- a/internal/modules/catalog/product/store/gormstore/product_store.go
 +++ b/internal/modules/catalog/product/store/gormstore/product_store.go
 @@ -51,8 +51,7 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
@@ -2515,7 +2679,7 @@ index 3ebe376..5ef4f5f 100644
  		}
  		query = query.Where(searchQuery)
  	}
-@@ -114,20 +113,77 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
+@@ -116,20 +115,77 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
  		}
  	}
  
@@ -2595,14 +2759,13 @@ index 3ebe376..5ef4f5f 100644
  	if query == nil || status == "" {
  		return query
 diff --git a/internal/modules/catalog/product/store/gormstore/product_store_test.go b/internal/modules/catalog/product/store/gormstore/product_store_test.go
-index e73e914..abcf527 100644
+index 1f4c3d1..66aeaa9 100644
 --- a/internal/modules/catalog/product/store/gormstore/product_store_test.go
 +++ b/internal/modules/catalog/product/store/gormstore/product_store_test.go
-@@ -751,3 +751,31 @@ func TestProductRepositoryListUpdatedAfterIncludesStockChanges(t *testing.T) {
- 		t.Fatalf("unexpected incremental rows: sku=%v card=%v untouched=%v", got[skuChanged.ID], got[cardChanged.ID], got[untouched.ID])
+@@ -755,6 +755,34 @@ func TestProductRepositoryListUpdatedAfterIncludesStockChanges(t *testing.T) {
  	}
  }
-+
+ 
 +func TestCatalogSoldOutLastBeforePagination(t *testing.T) {
 +	repo, db := setupProductStoreTest(t)
 +	available := createManualProduct(t, repo, "rank-available", -1, 0, 0)
@@ -2630,6 +2793,10 @@ index e73e914..abcf527 100644
 +		t.Fatalf("auto only: %#v total %d err %v", rows, total, err)
 +	}
 +}
++
+ // 下游游标可能带本地时区偏移（如 +08:00），而本库时间戳按 UTC 写入。
+ // SQLite 按文本比较时间，游标必须先归一到 UTC，否则同一时刻的变化会被判成"更旧"而漏掉。
+ func TestProductRepositoryListUpdatedAfterNormalizesCursorTimezone(t *testing.T) {
 diff --git a/internal/modules/catalog/product/transport/http/public_handler.go b/internal/modules/catalog/product/transport/http/public_handler.go
 index ed1fcf8..e979d27 100644
 --- a/internal/modules/catalog/product/transport/http/public_handler.go
@@ -2679,6 +2846,67 @@ index ed1fcf8..e979d27 100644
  	response.SuccessWithPage(c, decorated, pagination)
  }
  
+diff --git a/internal/modules/catalog/product/transport/presenter/product.go b/internal/modules/catalog/product/transport/presenter/product.go
+index 48def1a..a28a0c7 100644
+--- a/internal/modules/catalog/product/transport/presenter/product.go
++++ b/internal/modules/catalog/product/transport/presenter/product.go
+@@ -1,6 +1,7 @@
+ package presenter
+ 
+ import (
++	"github.com/dujiao-next/internal/shared/catalogthumb"
+ 	"time"
+ 
+ 	categorypresenter "github.com/dujiao-next/internal/modules/catalog/category/transport/presenter"
+@@ -132,3 +133,48 @@ type MemberLevelPrice struct {
+ 	SKUID         uint         `json:"sku_id"`
+ 	PriceAmount   money.Amount `json:"price_amount"`
+ }
++
++type cardSKU struct {
++	ID        uint          `json:"id"`
++	IsActive  bool          `json:"is_active"`
++	Price     money.Amount  `json:"price_amount"`
++	Promotion *money.Amount `json:"promotion_price_amount,omitempty"`
++}
++type CatalogCard struct {
++	ID           uint                       `json:"id"`
++	CategoryID   uint                       `json:"category_id"`
++	Category     categorypresenter.Category `json:"category"`
++	Slug         string                     `json:"slug"`
++	Title        jsonmap.JSON               `json:"title"`
++	Description  jsonmap.JSON               `json:"description"`
++	Images       []string                   `json:"images"`
++	Price        money.Amount               `json:"price_amount"`
++	Promotion    *money.Amount              `json:"promotion_price_amount,omitempty"`
++	MemberPrices []MemberLevelPrice         `json:"member_prices,omitempty"`
++	SKUs         []cardSKU                  `json:"skus,omitempty"`
++	Fulfillment  string                     `json:"fulfillment_type"`
++	Stock        string                     `json:"stock_status"`
++	Mode         string                     `json:"stock_display_mode"`
++	Hidden       bool                       `json:"stock_quantity_hidden"`
++	SoldOut      bool                       `json:"is_sold_out"`
++	Manual       int                        `json:"manual_stock_available"`
++	Auto         int64                      `json:"auto_stock_available"`
++}
++
++func NewCatalogCard(p Product, host string) CatalogCard {
++	cat := p.Category
++	cat.Icon = catalogthumb.URL(cat.Icon, host)
++	row := CatalogCard{ID: p.ID, CategoryID: p.CategoryID, Category: cat, Slug: p.Slug, Title: p.Title, Description: p.Description,
++		Price: p.PriceAmount, Promotion: p.PromotionPriceAmount, MemberPrices: p.MemberPrices, Fulfillment: p.FulfillmentType,
++		Stock: p.StockStatus, Mode: p.StockDisplayMode, Hidden: p.StockQuantityHidden, SoldOut: p.IsSoldOut,
++		Manual: p.ManualStockAvailable, Auto: p.AutoStockAvailable}
++	if len(p.Images) > 0 {
++		row.Images = []string{catalogthumb.URL(p.Images[0], host)}
++	}
++	for _, sku := range p.SKUs {
++		if sku.IsActive {
++			row.SKUs = append(row.SKUs, cardSKU{ID: sku.ID, IsActive: true, Price: sku.PriceAmount, Promotion: sku.PromotionPriceAmount})
++		}
++	}
++	return row
++}
 diff --git a/internal/modules/order/application/order_service.go b/internal/modules/order/application/order_service.go
 index 4900b2b..c8c20c6 100644
 --- a/internal/modules/order/application/order_service.go
@@ -2946,11 +3174,11 @@ index 233dd88..ff1604a 100644
  	enrichOrderWithAllowedChannels(h.payments, order, &orderResp)
  
 diff --git a/internal/modules/settings/application/site_normalize.go b/internal/modules/settings/application/site_normalize.go
-index 6d3d4d7..078fde0 100644
+index 32042d7..49dc6db 100644
 --- a/internal/modules/settings/application/site_normalize.go
 +++ b/internal/modules/settings/application/site_normalize.go
-@@ -332,13 +332,11 @@ func normalizeSiteTemplateMode(raw interface{}) string {
- 	return "card"
+@@ -345,13 +345,11 @@ func normalizeSiteDefaultTheme(raw interface{}) string {
+ 	}
  }
  
 -// normalizeStorefrontTemplate 归一化店面模板，允许 "classic"、"vault" 或 "atelier"，默认 "classic"。
@@ -2968,10 +3196,10 @@ index 6d3d4d7..078fde0 100644
  		return constants.StorefrontTemplateDefault
  	}
 diff --git a/internal/modules/settings/application/site_normalize_test.go b/internal/modules/settings/application/site_normalize_test.go
-index 827ba8c..15e1c48 100644
+index a53ba64..b2d102a 100644
 --- a/internal/modules/settings/application/site_normalize_test.go
 +++ b/internal/modules/settings/application/site_normalize_test.go
-@@ -759,6 +759,8 @@ func TestNormalizeStorefrontTemplate(t *testing.T) {
+@@ -786,6 +786,8 @@ func TestNormalizeStorefrontTemplate(t *testing.T) {
  		{raw: "  vault  ", want: constants.StorefrontTemplateVault},
  		{raw: "atelier", want: constants.StorefrontTemplateAtelier},
  		{raw: "  atelier  ", want: constants.StorefrontTemplateAtelier},
@@ -2980,67 +3208,137 @@ index 827ba8c..15e1c48 100644
  		{raw: "unknown", want: constants.StorefrontTemplateClassic},
  	}
  	for _, tc := range cases {
-diff --git a/internal/modules/catalog/product/transport/presenter/product.go b/internal/modules/catalog/product/transport/presenter/product.go
-index 48def1a..a28a0c7 100644
---- a/internal/modules/catalog/product/transport/presenter/product.go
-+++ b/internal/modules/catalog/product/transport/presenter/product.go
-@@ -1,6 +1,7 @@
- package presenter
+diff --git a/internal/modules/settings/transport/http/public/handler.go b/internal/modules/settings/transport/http/public/handler.go
+index 82f0079..c17aa79 100644
+--- a/internal/modules/settings/transport/http/public/handler.go
++++ b/internal/modules/settings/transport/http/public/handler.go
+@@ -2,6 +2,7 @@ package publicconfighttp
  
  import (
+ 	"context"
 +	"github.com/dujiao-next/internal/shared/catalogthumb"
+ 	"strings"
  	"time"
  
- 	categorypresenter "github.com/dujiao-next/internal/modules/catalog/category/transport/presenter"
-@@ -132,3 +133,48 @@ type MemberLevelPrice struct {
- 	SKUID         uint         `json:"sku_id"`
- 	PriceAmount   money.Amount `json:"price_amount"`
- }
-+
-+type cardSKU struct {
-+	ID        uint          `json:"id"`
-+	IsActive  bool          `json:"is_active"`
-+	Price     money.Amount  `json:"price_amount"`
-+	Promotion *money.Amount `json:"promotion_price_amount,omitempty"`
+@@ -145,7 +146,7 @@ func (h *Handler) GetConfig(c *gin.Context) {
+ 	if hit, err := h.cache.GetJSON(c.Request.Context(), cacheKey, &cached); err == nil && hit {
+ 		cached["server_time"] = time.Now().UnixMilli()
+ 		cached["app_version"] = version.Version
+-		response.Success(c, cached)
++		sendStorefrontConfig(c, cached)
+ 		return
+ 	}
+ 
+@@ -244,6 +245,16 @@ func (h *Handler) GetConfig(c *gin.Context) {
+ 	_ = h.cache.SetJSON(c.Request.Context(), cacheKey, data, publicConfigCacheTTL)
+ 	data["server_time"] = time.Now().UnixMilli()
+ 	data["app_version"] = version.Version
++	sendStorefrontConfig(c, data)
 +}
-+type CatalogCard struct {
-+	ID           uint                       `json:"id"`
-+	CategoryID   uint                       `json:"category_id"`
-+	Category     categorypresenter.Category `json:"category"`
-+	Slug         string                     `json:"slug"`
-+	Title        jsonmap.JSON               `json:"title"`
-+	Description  jsonmap.JSON               `json:"description"`
-+	Images       []string                   `json:"images"`
-+	Price        money.Amount               `json:"price_amount"`
-+	Promotion    *money.Amount              `json:"promotion_price_amount,omitempty"`
-+	MemberPrices []MemberLevelPrice         `json:"member_prices,omitempty"`
-+	SKUs         []cardSKU                  `json:"skus,omitempty"`
-+	Fulfillment  string                     `json:"fulfillment_type"`
-+	Stock        string                     `json:"stock_status"`
-+	Mode         string                     `json:"stock_display_mode"`
-+	Hidden       bool                       `json:"stock_quantity_hidden"`
-+	SoldOut      bool                       `json:"is_sold_out"`
-+	Manual       int                        `json:"manual_stock_available"`
-+	Auto         int64                      `json:"auto_stock_available"`
-+}
-+
-+func NewCatalogCard(p Product, host string) CatalogCard {
-+	cat := p.Category
-+	cat.Icon = catalogthumb.URL(cat.Icon, host)
-+	row := CatalogCard{ID: p.ID, CategoryID: p.CategoryID, Category: cat, Slug: p.Slug, Title: p.Title, Description: p.Description,
-+		Price: p.PriceAmount, Promotion: p.PromotionPriceAmount, MemberPrices: p.MemberPrices, Fulfillment: p.FulfillmentType,
-+		Stock: p.StockStatus, Mode: p.StockDisplayMode, Hidden: p.StockQuantityHidden, SoldOut: p.IsSoldOut,
-+		Manual: p.ManualStockAvailable, Auto: p.AutoStockAvailable}
-+	if len(p.Images) > 0 {
-+		row.Images = []string{catalogthumb.URL(p.Images[0], host)}
-+	}
-+	for _, sku := range p.SKUs {
-+		if sku.IsActive {
-+			row.SKUs = append(row.SKUs, cardSKU{ID: sku.ID, IsActive: true, Price: sku.PriceAmount, Promotion: sku.PromotionPriceAmount})
++func sendStorefrontConfig(c *gin.Context, data map[string]interface{}) {
++	if brand, ok := data["brand"].(map[string]interface{}); ok {
++		if icon, ok := brand["site_icon"].(string); ok && icon != "" {
++			if thumb := catalogthumb.URL(icon, c.Request.Host); thumb != icon {
++				data["site_icon_thumbnail"] = thumb
++			}
 +		}
 +	}
-+	return row
-+}
+ 	response.Success(c, data)
+ }
+ 
+diff --git a/internal/web/handler.go b/internal/web/handler.go
+index f606f6c..e4bd6de 100644
+--- a/internal/web/handler.go
++++ b/internal/web/handler.go
+@@ -160,7 +160,7 @@ func RegisterAdmin(r *gin.Engine, prefix string, fsys fs.FS) error {
+ //
+ // 由于 NoRoute 在所有显式路由（API、uploads、health、admin）之后才匹配，
+ // 这里不需要做路径前缀剥离；命中真实文件返回文件，否则 fallback 到 index.html。
+-func RegisterUser(r *gin.Engine, fsys fs.FS) error {
++func RegisterUser(r *gin.Engine, fsys fs.FS, homeConfig func(*gin.Context) map[string]any) error {
+ 	if r == nil {
+ 		return errors.New("nil gin engine")
+ 	}
+@@ -184,6 +184,12 @@ func RegisterUser(r *gin.Engine, fsys fs.FS) error {
+ 			return
+ 		}
+ 
++		if c.Request.URL.Path == "/" && homeConfig != nil && (c.Request.Method == http.MethodGet || c.Request.Method == http.MethodHead) {
++			c.Writer.Header().Add("Vary", "Accept-Language")
++			c.Writer.Header().Add("Vary", "X-Lang")
++			serveIndex(c, renderHomeIndex(c, indexCached, homeConfig(c)))
++			return
++		}
+ 		fp := strings.TrimPrefix(c.Request.URL.Path, "/")
+ 		if fp == "" || fp == "index.html" {
+ 			serveIndex(c, indexCached)
+diff --git a/internal/web/handler_test.go b/internal/web/handler_test.go
+index 8a9ec0b..2ab227c 100644
+--- a/internal/web/handler_test.go
++++ b/internal/web/handler_test.go
+@@ -221,7 +221,7 @@ func newUserFS() fstest.MapFS {
+ func TestRegisterUser_ServesIndex(t *testing.T) {
+ 	gin.SetMode(gin.TestMode)
+ 	r := gin.New()
+-	if err := RegisterUser(r, newUserFS()); err != nil {
++	if err := RegisterUser(r, newUserFS(), nil); err != nil {
+ 		t.Fatalf("RegisterUser: %v", err)
+ 	}
+ 
+@@ -241,7 +241,7 @@ func TestRegisterUser_ServesIndex(t *testing.T) {
+ func TestRegisterUser_ServesAsset(t *testing.T) {
+ 	gin.SetMode(gin.TestMode)
+ 	r := gin.New()
+-	if err := RegisterUser(r, newUserFS()); err != nil {
++	if err := RegisterUser(r, newUserFS(), nil); err != nil {
+ 		t.Fatalf("RegisterUser: %v", err)
+ 	}
+ 
+@@ -261,7 +261,7 @@ func TestRegisterUser_ServesAsset(t *testing.T) {
+ func TestRegisterUser_HistoryFallback(t *testing.T) {
+ 	gin.SetMode(gin.TestMode)
+ 	r := gin.New()
+-	if err := RegisterUser(r, newUserFS()); err != nil {
++	if err := RegisterUser(r, newUserFS(), nil); err != nil {
+ 		t.Fatalf("RegisterUser: %v", err)
+ 	}
+ 
+@@ -283,7 +283,7 @@ func TestRegisterUser_HistoryFallback(t *testing.T) {
+ func TestRegisterUser_ReservedPathsStay404(t *testing.T) {
+ 	gin.SetMode(gin.TestMode)
+ 	r := gin.New()
+-	if err := RegisterUser(r, newUserFS()); err != nil {
++	if err := RegisterUser(r, newUserFS(), nil); err != nil {
+ 		t.Fatalf("RegisterUser: %v", err)
+ 	}
+ 
+@@ -313,7 +313,7 @@ func TestRegisterUser_ReservedPathsStay404(t *testing.T) {
+ func TestRegisterUser_NonReservedLookalikeStillServesSPA(t *testing.T) {
+ 	gin.SetMode(gin.TestMode)
+ 	r := gin.New()
+-	if err := RegisterUser(r, newUserFS()); err != nil {
++	if err := RegisterUser(r, newUserFS(), nil); err != nil {
+ 		t.Fatalf("RegisterUser: %v", err)
+ 	}
+ 
+@@ -339,7 +339,7 @@ func TestRegisterUser_DoesNotShadowExistingRoutes(t *testing.T) {
+ 	r.GET("/api/v1/ping", func(c *gin.Context) {
+ 		c.String(http.StatusOK, "pong")
+ 	})
+-	if err := RegisterUser(r, newUserFS()); err != nil {
++	if err := RegisterUser(r, newUserFS(), nil); err != nil {
+ 		t.Fatalf("RegisterUser: %v", err)
+ 	}
+ 
+@@ -378,7 +378,7 @@ func TestCacheControlHeaders(t *testing.T) {
+ 	if err := RegisterAdmin(r, "/admin", newAdminFS("<html>admin-spa</html>")); err != nil {
+ 		t.Fatalf("RegisterAdmin: %v", err)
+ 	}
+-	if err := RegisterUser(r, newUserFS()); err != nil {
++	if err := RegisterUser(r, newUserFS(), nil); err != nil {
+ 		t.Fatalf("RegisterUser: %v", err)
+ 	}
+ 
 diff --git a/scripts/ledger-thumbnails.py b/scripts/ledger-thumbnails.py
 new file mode 100644
 index 0000000..d38f84f
@@ -3174,121 +3472,3 @@ index 0000000..d38f84f
 +    p.add_argument('--host', default='')
 +    args = p.parse_args()
 +    generate(args.root, args.host)
-diff --git a/internal/modules/settings/transport/http/public/handler.go b/internal/modules/settings/transport/http/public/handler.go
-index d65c925..42ffe29 100644
---- a/internal/modules/settings/transport/http/public/handler.go
-+++ b/internal/modules/settings/transport/http/public/handler.go
-@@ -2,6 +2,7 @@ package publicconfighttp
- 
- import (
- 	"context"
-+	"github.com/dujiao-next/internal/shared/catalogthumb"
- 	"strings"
- 	"time"
- 
-@@ -144,7 +145,7 @@ func (h *Handler) GetConfig(c *gin.Context) {
- 	if hit, err := h.cache.GetJSON(c.Request.Context(), cacheKey, &cached); err == nil && hit {
- 		cached["server_time"] = time.Now().UnixMilli()
- 		cached["app_version"] = version.Version
--		response.Success(c, cached)
-+		sendStorefrontConfig(c, cached)
- 		return
- 	}
- 
-@@ -243,6 +244,16 @@ func (h *Handler) GetConfig(c *gin.Context) {
- 	_ = h.cache.SetJSON(c.Request.Context(), cacheKey, data, publicConfigCacheTTL)
- 	data["server_time"] = time.Now().UnixMilli()
- 	data["app_version"] = version.Version
-+	sendStorefrontConfig(c, data)
-+}
-+func sendStorefrontConfig(c *gin.Context, data map[string]interface{}) {
-+	if brand, ok := data["brand"].(map[string]interface{}); ok {
-+		if icon, ok := brand["site_icon"].(string); ok && icon != "" {
-+			if thumb := catalogthumb.URL(icon, c.Request.Host); thumb != icon {
-+				data["site_icon_thumbnail"] = thumb
-+			}
-+		}
-+	}
- 	response.Success(c, data)
- }
- 
-diff --git a/frontend/user/src/stores/app.ts b/frontend/user/src/stores/app.ts
-index b338621..387a683 100644
---- a/frontend/user/src/stores/app.ts
-+++ b/frontend/user/src/stores/app.ts
-@@ -16,7 +16,7 @@ export const useAppStore = defineStore('app', () => {
-     // 服务器与客户端的时间偏移量（毫秒），serverTime = clientTime + offset
-     const serverTimeOffset = ref(0)
-     const siteIconHref = computed(() => {
--        const siteIcon = String(config.value?.brand?.site_icon || '').trim()
-+        const siteIcon = String(config.value?.site_icon_thumbnail || config.value?.brand?.site_icon || '').trim()
-         return siteIcon ? getImageUrl(siteIcon) : '/dj.svg'
-     })
-     const isResellerTenant = computed(() => {
-@@ -69,17 +69,25 @@ export const useAppStore = defineStore('app', () => {
-     }
- 
-     // 加载全局配置
--    const loadConfig = async (force = false) => {
--        if (config.value && !force) {
-+    let fetchedAt = 0
-+    let pendingConfig: Promise<void> | undefined
-+    const loadConfig = async (force = false, maxAge = Infinity) => {
-+        if (pendingConfig) return pendingConfig
-+        if (config.value && !force && Date.now() - fetchedAt < maxAge) {
-             applySEO()
-             applyCustomScripts(config.value?.scripts)
-             return
-         }
-+        pendingConfig = refreshConfig(force).finally(() => { pendingConfig = undefined })
-+        return pendingConfig
-+    }
-+    const refreshConfig = async (force: boolean) => {
-         if (!force) loading.value = true
-         try {
-             const requestTime = Date.now()
-             const response = await configAPI.get()
-             config.value = response.data.data
-+            fetchedAt = Date.now()
-             // 计算服务器与客户端的时间偏移量
-             if (config.value?.server_time) {
-                 const responseTime = Date.now()
-diff --git a/frontend/user/src/composables/useLogin.ts b/frontend/user/src/composables/useLogin.ts
-index dcbd019..b950387 100644
---- a/frontend/user/src/composables/useLogin.ts
-+++ b/frontend/user/src/composables/useLogin.ts
-@@ -430,7 +430,7 @@ export function useLogin() {
-   }
- 
-   onMounted(async () => {
--    await appStore.loadConfig(true)
-+    await appStore.loadConfig(false, 30_000)
-     const win = window as Window & Record<string, any>
-     win[telegramCallbackName] = handleTelegramAuth
-     renderTelegramWidget()
-diff --git a/frontend/user/src/composables/useRegister.ts b/frontend/user/src/composables/useRegister.ts
-index 8cfde70..8211a93 100644
---- a/frontend/user/src/composables/useRegister.ts
-+++ b/frontend/user/src/composables/useRegister.ts
-@@ -238,7 +238,7 @@ export function useRegister() {
-   const handleRegister = debounceAsync(performRegister, 200)
- 
-   onMounted(async () => {
--    await appStore.loadConfig(true)
-+    await appStore.loadConfig(false, 30_000)
-   })
- 
-   return {
-diff --git a/frontend/user/src/composables/useForgot.ts b/frontend/user/src/composables/useForgot.ts
-index 933442b..e602b6b 100644
---- a/frontend/user/src/composables/useForgot.ts
-+++ b/frontend/user/src/composables/useForgot.ts
-@@ -137,7 +137,7 @@ export function useForgot() {
-   const handleReset = debounceAsync(performReset, 200)
- 
-   onMounted(async () => {
--    await appStore.loadConfig(true)
-+    await appStore.loadConfig(false, 30_000)
-   })
- 
-   return {

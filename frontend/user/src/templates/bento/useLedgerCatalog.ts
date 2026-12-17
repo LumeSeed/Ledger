@@ -1,5 +1,5 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { catalogRequest, catalogScope, pageNumber, validSort, PAGE_SIZE as CATALOG_PAGE_SIZE } from './catalogRequests'
+import { catalogRequest, catalogScope, defaultCatalogSort, homePageRequest, homePageWindow, pageNumber, validSort, PAGE_SIZE as CATALOG_PAGE_SIZE } from './catalogRequests'
 import { resetListScrollSignal, resolveListScrollSignal } from '../../utils/listScrollSignal'
 import { useProductLabels } from '../../composables/useProduct'
 import { useBentoCategories } from './catalogCategories'
@@ -44,9 +44,10 @@ export function useLedgerCategories(state = useBentoCategories()) {
 }
 export function useLedgerCatalog() {
   const { route, router, t, getLocalizedText, toast } = useLedger()
-  const { categories, categoriesReady } = useLedgerCategories()
+  const { categories, categoriesReady, totalProducts } = useLedgerCategories()
   const labels = useProductLabels()
   const raw = shallowRef<StoreProduct[]>([])
+  const groupOffset = ref(0)
   const total = ref(0)
   const loading = ref(true)
   const activeSlug = computed(() => typeof route.params.slug === 'string' ? route.params.slug : '')
@@ -57,9 +58,10 @@ export function useLedgerCatalog() {
     get: () => route.query.auto === '1',
     set: value => { void router.replace({ query: { ...route.query, auto: value ? '1' : undefined, page: undefined } }) },
   })
+  const defaultSort = computed(() => defaultCatalogSort(route.name, searchKeyword.value))
   const catalogSort = computed({
-    get: () => validSort(route.query.sort),
-    set: value => { void router.replace({ query: { ...route.query, sort: value === 'default' ? undefined : value, page: undefined } }) },
+    get: () => validSort(route.query.sort, defaultSort.value),
+    set: value => { void router.replace({ query: { ...route.query, sort: value === defaultSort.value ? undefined : value, page: undefined } }) },
   })
   const catalogPage = computed({
     get: () => pageNumber(route.query.page),
@@ -68,20 +70,24 @@ export function useLedgerCatalog() {
   function clearSearch() {
     void router.replace({ query: { ...route.query, q: undefined, page: undefined } })
   }
-  // The unfiltered home starts immediately, in parallel with the category tree.
+  const groupedHome = computed(() => route.name === 'home' && !searchKeyword.value && catalogSort.value === 'price-asc')
+  const homeWindow = computed(() => groupedHome.value && !catalogOnlyAuto.value && categoriesReady.value
+    ? homePageWindow(categories.value, totalProducts.value, catalogPage.value) : undefined)
   const categoryId = computed(() => activeSlug.value ? category.value?.id ?? (categoriesReady.value ? -1 : null) : 0)
   const customSort = computed(() => catalogSort.value !== 'default')
   const requestPage = computed(() => customSort.value ? 1 : catalogPage.value)
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / CATALOG_PAGE_SIZE)))
-  watch([categoryId, searchKeyword, catalogOnlyAuto, customSort, requestPage, catalogScope], async ([id, search, auto, sorted, page], _, cleanup) => {
+  const waitForGroups = computed(() => groupedHome.value && !categoriesReady.value)
+  watch([categoryId, searchKeyword, catalogOnlyAuto, customSort, requestPage, catalogScope, homeWindow, waitForGroups], async ([id, search, auto, sorted, page, , window, waiting], _, cleanup) => {
     let active = true
     cleanup(() => { active = false })
     resetListScrollSignal()
-    if (id === null) { loading.value = true; return }
+    if (id === null || waiting) { loading.value = true; return }
     if (id === -1) { raw.value = []; total.value = 0; loading.value = false; await nextTick(); if (active) resolveListScrollSignal(); return }
-    const { previous, result } = catalogRequest({ category: id, search, auto, sorted, page })
+    const { previous, result } = window ? homePageRequest(window) : catalogRequest({ category: id, search, auto, sorted, page })
     const display = (data: Awaited<typeof result>) => {
       total.value = data.pagination?.total ?? data.data.length
+      groupOffset.value = data.groupOffset ?? 0
       raw.value = data.data
       loading.value = false
       if (catalogPage.value > totalPages.value) catalogPage.value = totalPages.value
@@ -108,13 +114,22 @@ export function useLedgerCatalog() {
     if (item.stock_status === 'unlimited') return Number.MAX_SAFE_INTEGER
     return (item.fulfillment_type === 'auto' ? item.auto_stock_available : item.manual_stock_available) ?? 0
   }
+  const groupRanks = computed(() => {
+    const ranks = new Map<number, number>()
+    categories.value.forEach((cat, index) => {
+      ranks.set(cat.id, index)
+      for (const child of cat.children) ranks.set(child.id, index)
+    })
+    return ranks
+  })
   const visible = computed(() => {
     if (!customSort.value) return raw.value
     const sort = catalogSort.value
     const ranked = raw.value.map(item => ({ item, soldOut: Number(labels.isSoldOut(item)),
+      group: groupedHome.value ? groupRanks.value.get(item.category_id ?? item.category?.id ?? 0) ?? groupRanks.value.size : 0,
       value: sort === 'stock' ? stockRank(item) : displayPrice(item) }))
-    ranked.sort((a, b) => a.soldOut - b.soldOut || (sort === 'price-asc' ? a.value - b.value : b.value - a.value))
-    const offset = (catalogPage.value - 1) * CATALOG_PAGE_SIZE
+    ranked.sort((a, b) => a.group - b.group || a.soldOut - b.soldOut || (sort === 'price-asc' ? a.value - b.value : b.value - a.value))
+    const offset = (catalogPage.value - 1) * CATALOG_PAGE_SIZE - groupOffset.value
     return ranked.slice(offset, offset + CATALOG_PAGE_SIZE).map(row => row.item)
   })
   const groups = computed(() => {
